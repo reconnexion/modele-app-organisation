@@ -1,6 +1,7 @@
-import { useList, useNavigation } from '@refinedev/core';
-import { Space, Tag } from 'antd';
-import { Link } from 'react-router';
+import { useList, useNavigation, type CrudFilters } from '@refinedev/core';
+import { Select, Space, Tag } from 'antd';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import type { Circle } from './CirclePacking';
 
 // All the circles, shared by the views which need them
@@ -42,4 +43,47 @@ export const CircleTags = ({ circles }: { circles: Circle[] }) => {
       ))}
     </Space>
   );
+};
+
+// The records linked to the circle or to one of its sub-circles
+export const circleFilters = (circles: Circle[], field: string, circleId?: string): CrudFilters =>
+  circleId ? [{ field, operator: 'in', value: [...getDescendants(circles, circleId)] }] : [];
+
+export const CircleFilter = ({
+  circles,
+  value,
+  onChange
+}: {
+  circles: Circle[];
+  value?: string;
+  onChange: (value?: string) => void;
+}) => (
+  <Select
+    allowClear
+    showSearch
+    optionFilterProp="label"
+    options={circleOptions(circles)}
+    value={value}
+    onChange={onChange}
+    placeholder="Tous les cercles"
+    style={{ width: 220 }}
+  />
+);
+
+// Initialized with `?circle=` (the "Voir tout" links of the circles), and kept while records are opened
+export const useCircleParam = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [circleId, setCircleId] = useState(searchParams.get('circle') ?? undefined);
+  const change = (value?: string) => {
+    setCircleId(value);
+    setSearchParams(
+      params => {
+        if (value) params.set('circle', value);
+        else params.delete('circle');
+        return params;
+      },
+      { replace: true }
+    );
+  };
+  return [circleId, change] as const;
 };

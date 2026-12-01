@@ -15,7 +15,6 @@ import '@refinedev/antd/dist/reset.css';
 import { authProvider, createProviders, DEFAULT_POD_PROVIDER } from './providers';
 import Layout, { PRIMARY_COLOR } from './layout/Layout';
 import SplitView from './layout/SplitView';
-import SimpleList from './common/SimpleList';
 import { i18nProvider } from './i18n';
 import useAppStatus, { AppStatus } from './useAppStatus';
 import { ConfigurePage } from './pages/ConfigurePage';
@@ -26,7 +25,8 @@ import EventCreate from './resources/events/EventCreate';
 import EventEdit from './resources/events/EventEdit';
 import EventShow from './resources/events/EventShow';
 import { CircleCreate, CircleEdit, CircleList, CircleShow } from './resources/circles';
-import { DescribedCreate, DescribedEdit, DescribedShow } from './resources/described';
+import { DocumentCreate, DocumentEdit, DocumentList, DocumentShow } from './resources/documents';
+import { TaskCreate, TaskEdit, TaskList, TaskShow } from './resources/tasks';
 import manifest from '../app-manifest.json';
 
 const CircleIcon = () => (
@@ -99,16 +99,16 @@ const AppRoutes = ({ status }: { status: AppStatus }) => (
             edit: <EventEdit />
           })}
           {resourceRoutes('tasks', {
-            list: <SimpleList />,
-            show: <DescribedShow />,
-            create: <DescribedCreate title="Nouveau projet" />,
-            edit: <DescribedEdit title="Modifier le projet" />
+            list: <TaskList />,
+            show: <TaskShow />,
+            create: <TaskCreate />,
+            edit: <TaskEdit />
           })}
           {resourceRoutes('documents', {
-            list: <SimpleList />,
-            show: <DescribedShow />,
-            create: <DescribedCreate title="Nouveau document" />,
-            edit: <DescribedEdit title="Modifier le document" />
+            list: <DocumentList />,
+            show: <DocumentShow />,
+            create: <DocumentCreate />,
+            edit: <DocumentEdit />
           })}
           <Route
             path="*"

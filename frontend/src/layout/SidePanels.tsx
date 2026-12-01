@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Create, DeleteButton, Edit, EditButton, Show } from '@refinedev/antd';
 import { useGo, useResourceParams } from '@refinedev/core';
 import { Space } from 'antd';
@@ -18,7 +18,7 @@ const usePanelProps = () => {
   };
 };
 
-export const ShowSide = (props: ComponentProps<typeof Show>) => {
+export const ShowSide = ({ extraButtons, ...props }: ComponentProps<typeof Show> & { extraButtons?: ReactNode }) => {
   const { resource, id } = useResourceParams();
   return (
     <Show
@@ -26,6 +26,7 @@ export const ShowSide = (props: ComponentProps<typeof Show>) => {
       headerButtons={({ editButtonProps, deleteButtonProps }) => (
         // Hidden by the access control provider if the user cannot modify the record
         <Space wrap>
+          {extraButtons}
           <ShareButton clientId={clientId} resource={resource?.name} recordItemId={id?.toString()} />
           {editButtonProps && <EditButton {...editButtonProps} />}
           {deleteButtonProps && <DeleteButton {...deleteButtonProps} />}

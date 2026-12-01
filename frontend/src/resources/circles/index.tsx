@@ -2,6 +2,8 @@ import { useEffect, useMemo } from 'react';
 import { CreateButton, useForm } from '@refinedev/antd';
 import { useCan, useNavigation, useResourceParams, useShow } from '@refinedev/core';
 import { Descriptions, Empty, Grid, Space, Spin } from 'antd';
+import { CheckSquareOutlined, FileTextOutlined } from '@ant-design/icons';
+import dayjs from 'dayjs';
 import { useSearchParams } from 'react-router';
 import { arrayOf } from '@activitypods/refine-providers';
 import MarkdownField from '../../common/MarkdownField';
@@ -10,6 +12,9 @@ import CircleForm from './CircleForm';
 import CirclePacking, { type Circle } from './CirclePacking';
 import { CircleTags, useCircles } from './common';
 import UpcomingMeetings from '../events/UpcomingMeetings';
+import { StatusTag, useTaskStatuses } from '../tasks/statuses';
+import Channels from './Channels';
+import CircleItems from './CircleItems';
 
 export const CircleList = () => {
   const { circles, isLoading } = useCircles();
@@ -52,6 +57,7 @@ export const CircleShow = () => {
   );
   const homePages = arrayOf<string>(record?.['pair:homePage']);
   const { data: canCreate } = useCan({ resource: 'circles', action: 'create' });
+  const { statuses } = useTaskStatuses();
 
   return (
     <ShowSide isLoading={query.isLoading} title={record?.['pair:label']}>
@@ -69,13 +75,7 @@ export const CircleShow = () => {
         {record?.['hc:domain'] && <Descriptions.Item label="Domaine">{record['hc:domain']}</Descriptions.Item>}
         {homePages.length > 0 && (
           <Descriptions.Item label="Canaux de communication">
-            <Space direction="vertical" size={0}>
-              {homePages.map(url => (
-                <a key={url} href={url} target="_blank" rel="noopener noreferrer">
-                  {url}
-                </a>
-              ))}
-            </Space>
+            <Channels urls={homePages} />
           </Descriptions.Item>
         )}
         {parent && (
@@ -96,6 +96,30 @@ export const CircleShow = () => {
         {record && (
           <Descriptions.Item label="Prochaines réunions">
             <UpcomingMeetings circleId={record.id} />
+          </Descriptions.Item>
+        )}
+        {record && (
+          <Descriptions.Item label="Projets">
+            <CircleItems
+              resource="tasks"
+              circleId={record.id}
+              icon={<CheckSquareOutlined />}
+              description={task => <StatusTag statuses={statuses} id={task['pair:hasStatus']} />}
+              emptyText="Aucun projet lié à ce cercle"
+              createLabel="Nouveau projet"
+            />
+          </Descriptions.Item>
+        )}
+        {record && (
+          <Descriptions.Item label="Documents">
+            <CircleItems
+              resource="documents"
+              circleId={record.id}
+              icon={<FileTextOutlined />}
+              description={document => document['dc:created'] && dayjs(document['dc:created']).format('L')}
+              emptyText="Aucun document lié à ce cercle"
+              createLabel="Nouveau document"
+            />
           </Descriptions.Item>
         )}
       </Descriptions>

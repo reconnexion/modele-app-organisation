@@ -30,7 +30,9 @@ const resources: ResourcesConfig = {
   events: organizationResource('as/Event'),
   tasks: organizationResource('pair/Task'),
   'task-statuses': organizationResource('pair/TaskStatus'),
-  documents: organizationResource('pair/Document')
+  documents: organizationResource('pair/Document'),
+  // WebIDs of the authors
+  actors: {}
 };
 
 const jsonContext = [
@@ -38,6 +40,8 @@ const jsonContext = [
   {
     pair: 'http://virtual-assembly.org/ontologies/pair#',
     hc: 'https://reconnexion.coop/ns/holacracy#',
+    xsd: 'http://www.w3.org/2001/XMLSchema#',
+    'pair:dueDate': { '@type': 'xsd:dateTime' },
     'pair:partOf': { '@type': '@id' },
     'pair:documents': { '@type': '@id' },
     'pair:concerns': { '@type': '@id' },
@@ -45,6 +49,7 @@ const jsonContext = [
     'pair:assignedTo': { '@type': '@id' },
     'pair:affiliates': { '@type': '@id' },
     'pair:homePage': { '@type': '@id' },
+    'pair:webPage': { '@type': '@id' },
     'hc:leadBy': { '@type': '@id' }
   }
 ];

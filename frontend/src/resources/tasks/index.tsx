@@ -1,0 +1,161 @@
+import { useState } from 'react';
+import { useForm } from '@refinedev/antd';
+import { useSearchParams } from 'react-router';
+import { useShow, type CrudFilters } from '@refinedev/core';
+import { DatePicker, Descriptions, Form, Input, Radio, Select, Space, Typography, type FormProps } from 'antd';
+import dayjs from 'dayjs';
+import SimpleList from '../../common/SimpleList';
+import MarkdownField from '../../common/MarkdownField';
+import MarkdownInput from '../../common/MarkdownInput';
+import { CreateSide, EditSide, ShowSide } from '../../layout/SidePanels';
+import { CircleFilter, CircleTags, circleFilters, circleOptions, useCircleParam, useCircles } from '../circles/common';
+import { StatusTag, useTaskStatuses } from './statuses';
+
+const DueDate = ({ value }: { value?: string }) =>
+  value ? (
+    <Typography.Text type={dayjs(value).isBefore(dayjs(), 'day') ? 'danger' : undefined}>
+      {dayjs(value).format('L')}
+    </Typography.Text>
+  ) : null;
+
+export const TaskList = () => {
+  const { circles } = useCircles();
+  const { statuses } = useTaskStatuses();
+  const [circleId, setCircleId] = useCircleParam();
+  const [statusId, setStatusId] = useState<string>();
+
+  // Applied in memory by the data provider until LDP containers can filter
+  const filters: CrudFilters = [
+    ...circleFilters(circles, 'pair:documents', circleId),
+    ...(statusId ? [{ field: 'pair:hasStatus', operator: 'eq' as const, value: statusId }] : [])
+  ];
+
+  return (
+    <>
+      <Space wrap style={{ marginBottom: 16 }}>
+        <CircleFilter circles={circles} value={circleId} onChange={setCircleId} />
+        <Select
+          allowClear
+          options={statuses.map(status => ({ value: status.id, label: status.label }))}
+          value={statusId}
+          onChange={setStatusId}
+          placeholder="Tous les statuts"
+          style={{ width: 180 }}
+        />
+      </Space>
+      <SimpleList
+        filters={filters}
+        sorter={{ field: 'dc:created', order: 'desc' }}
+        columns={[
+          {
+            title: 'Cercle',
+            dataIndex: 'pair:documents',
+            render: id => circles.find(circle => circle.id === id)?.['pair:label']
+          },
+          { title: 'Statut', dataIndex: 'pair:hasStatus', render: id => <StatusTag statuses={statuses} id={id} /> },
+          { title: 'Échéance', dataIndex: 'pair:dueDate', sorter: true, render: date => <DueDate value={date} /> }
+        ]}
+      />
+    </>
+  );
+};
+
+export const TaskShow = () => {
+  const { result: record, query } = useShow();
+  const { circles } = useCircles();
+  const { statuses } = useTaskStatuses();
+  const circle = circles.find(circle => circle.id === record?.['pair:documents']);
+
+  return (
+    <ShowSide isLoading={query.isLoading} title={record?.['pair:label']}>
+      <MarkdownField value={record?.['pair:description']} />
+      <Descriptions column={1} colon={false} style={{ marginTop: 16 }}>
+        {record?.['pair:hasStatus'] && (
+          <Descriptions.Item label="Statut">
+            <StatusTag statuses={statuses} id={record['pair:hasStatus']} />
+          </Descriptions.Item>
+        )}
+        {circle && (
+          <Descriptions.Item label="Cercle">
+            <CircleTags circles={[circle]} />
+          </Descriptions.Item>
+        )}
+        {record?.['pair:dueDate'] && (
+          <Descriptions.Item label="Échéance">
+            <DueDate value={record['pair:dueDate']} />
+          </Descriptions.Item>
+        )}
+        {record?.['dc:created'] && (
+          <Descriptions.Item label="Créé le">{dayjs(record['dc:created']).format('LLL')}</Descriptions.Item>
+        )}
+      </Descriptions>
+    </ShowSide>
+  );
+};
+
+const TaskForm = (formProps: FormProps) => {
+  const { circles } = useCircles();
+  const { statuses } = useTaskStatuses();
+  return (
+    <Form {...formProps} layout="vertical">
+      <Form.Item label="Titre" name="pair:label" rules={[{ required: true, whitespace: true }]}>
+        <Input />
+      </Form.Item>
+      <Form.Item label="Description" name="pair:description">
+        <MarkdownInput rows={10} />
+      </Form.Item>
+      <Form.Item label="Cercle" name="pair:documents">
+        <Select
+          allowClear
+          showSearch
+          optionFilterProp="label"
+          options={circleOptions(circles)}
+          placeholder="Aucun cercle"
+        />
+      </Form.Item>
+      <Form.Item label="Statut" name="pair:hasStatus">
+        <Radio.Group
+          optionType="button"
+          options={statuses.map(status => ({ value: status.id, label: status.label }))}
+        />
+      </Form.Item>
+      <Form.Item
+        label="Échéance"
+        name="pair:dueDate"
+        getValueProps={(value?: string) => ({ value: value && dayjs(value) })}
+        normalize={(value?: dayjs.Dayjs) => value?.startOf('day').toISOString()}
+      >
+        <DatePicker format="L" />
+      </Form.Item>
+    </Form>
+  );
+};
+
+export const TaskCreate = () => {
+  const [searchParams] = useSearchParams();
+  const { formProps, saveButtonProps } = useForm({ redirect: 'show' });
+  const { statuses, isLoading } = useTaskStatuses();
+  return (
+    <CreateSide title="Nouveau projet" saveButtonProps={saveButtonProps}>
+      {/* Mounted once the statuses are known, for the first one to be the default */}
+      {!isLoading && (
+        <TaskForm
+          {...formProps}
+          initialValues={{
+            'pair:hasStatus': statuses[0]?.id,
+            'pair:documents': searchParams.get('documents') ?? undefined
+          }}
+        />
+      )}
+    </CreateSide>
+  );
+};
+
+export const TaskEdit = () => {
+  const { formProps, saveButtonProps, query } = useForm({ redirect: 'show' });
+  return (
+    <EditSide title="Modifier le projet" saveButtonProps={saveButtonProps} isLoading={query?.isLoading}>
+      <TaskForm {...formProps} />
+    </EditSide>
+  );
+};
