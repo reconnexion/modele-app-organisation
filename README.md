@@ -9,7 +9,7 @@ L'application dépend de fonctionnalités qui ne sont pas encore publiées : pou
 - Node 24 et Yarn 1
 - Docker
 - [Yalc](https://github.com/wclr/yalc) (`npm install -g yalc`)
-- Un clone local d'[ActivityPods](https://github.com/activitypods/activitypods) (branche `next`), pour les paquets `refine-*`
+- Un clone local d'[ActivityPods](https://github.com/activitypods/activitypods) (branche `next`), pour les paquets `refine-*` et `app-manifest`
 
 ## Lancer le Pod provider
 
@@ -92,7 +92,7 @@ Le frontend est disponible sur http://localhost:5000.
 
 ## Paquets de l'app framework
 
-Les paquets `refine-*` utilisés par l'application doivent aussi être construits depuis la branche `next` d'ActivityPods. Si ce n'est pas déjà fait, cloner le dépôt :
+Les paquets `refine-*` et `app-manifest` utilisés par l'application doivent aussi être construits depuis la branche `next` d'ActivityPods. Si ce n'est pas déjà fait, cloner le dépôt :
 
 ```bash
 git clone -b next https://github.com/activitypods/activitypods.git
@@ -103,6 +103,7 @@ Puis :
 ```bash
 cd /ACTIVITYPODS_REPO/app-framework
 yarn install
+cd app-manifest && yarn run build && cd ..
 cd refine-providers && yarn run build && cd ..
 cd refine-hooks && yarn run build && cd ..
 cd refine-antd && yarn run build && cd ..
@@ -114,7 +115,9 @@ cd refine-antd && yarn run build && cd ..
 cd /MODELE_APP_ORGANISATION_REPO
 yarn install
 cd frontend
-yalc link @activitypods/refine-providers @activitypods/refine-hooks @activitypods/refine-antd
+yalc link @activitypods/refine-providers @activitypods/refine-hooks @activitypods/refine-antd @activitypods/app-manifest
+cd ../backend
+yalc link @activitypods/app-manifest
 cd ..
 yarn run dev
 ```
