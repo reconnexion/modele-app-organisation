@@ -22,7 +22,7 @@ cd /MODELE_APP_ORGANISATION_REPO
 docker compose up -d
 ```
 
-Le backend est disponible sur http://localhost:3000 et le frontend sur http://localhost:5000. Le backend utilise le réseau de l'hôte, pour joindre l'application sur `localhost:4000` (Linux uniquement).
+Le backend est disponible sur http://localhost:3000 et le frontend sur http://localhost:5000. Le backend utilise le réseau de l'hôte, pour joindre l'application sur `localhost:4000` (Linux uniquement). Les données du Pod provider sont dans `data/fuseki`, `data/redis`, `data/jwt` et `data/uploads`.
 
 Pour passer à la dernière version des images :
 

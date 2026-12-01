@@ -6,7 +6,7 @@ services:
     ports:
       - "3030:3030"
     volumes:
-      - fuseki-data:/fuseki
+      - ./data/fuseki:/fuseki:z
     environment:
       ADMIN_PASSWORD: admin
       JVM_ARGS: -Xmx1g
@@ -16,7 +16,7 @@ services:
     ports:
       - "6379:6379"
     volumes:
-      - redis-data:/data
+      - ./data/redis:/data:z
     command: ["redis-server", "--appendonly", "yes"]
 
   mailcatcher:
@@ -34,8 +34,8 @@ services:
     # The Pod provider must reach the application on localhost:4000
     network_mode: host
     volumes:
-      - pod-provider-jwt:/app/backend/jwt
-      - pod-provider-uploads:/app/backend/uploads
+      - ./data/jwt:/app/backend/jwt:z
+      - ./data/uploads:/app/backend/uploads:z
     environment:
       SEMAPPS_ENABLE_GROUPS: "true"
       SEMAPPS_JENA_PASSWORD: admin
@@ -50,9 +50,3 @@ services:
       - "5000:5000"
     environment:
       VITE_CONFIG_URL: http://localhost:3000/.well-known/config.js
-
-volumes:
-  fuseki-data:
-  redis-data:
-  pod-provider-jwt:
-  pod-provider-uploads:
