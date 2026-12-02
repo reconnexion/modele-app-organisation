@@ -3,12 +3,13 @@ import { useForm } from '@refinedev/antd';
 import { useSearchParams } from 'react-router';
 import { useGetIdentity, useMany, useShow, type BaseRecord, type CrudFilters } from '@refinedev/core';
 import type { Identity } from '@activitypods/refine-providers';
-import { Avatar, Button, Descriptions, Form, Input, Select, Space, type FormProps } from 'antd';
-import { ExportOutlined, UserOutlined } from '@ant-design/icons';
+import { Avatar, Descriptions, Form, Input, Select, Space, type FormProps } from 'antd';
+import { UserOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import SimpleList from '../../common/SimpleList';
 import MarkdownField from '../../common/MarkdownField';
 import MarkdownInput from '../../common/MarkdownInput';
+import { WebPageButton, WebPageInput } from '../../common/WebPage';
 import { CreateSide, EditSide, ShowSide } from '../../layout/SidePanels';
 import { CircleFilter, CircleTags, circleFilters, circleOptions, useCircleParam, useCircles } from '../circles/common';
 
@@ -86,13 +87,7 @@ export const DocumentShow = () => {
     <ShowSide
       isLoading={query.isLoading}
       title={record?.['pair:label']}
-      extraButtons={
-        record?.['pair:webPage'] && (
-          <Button icon={<ExportOutlined />} href={record['pair:webPage']} target="_blank" rel="noopener noreferrer">
-            Ouvrir
-          </Button>
-        )
-      }
+      extraButtons={<WebPageButton url={record?.['pair:webPage']} />}
     >
       <MarkdownField value={record?.['pair:description']} />
       <Descriptions column={1} colon={false} style={{ marginTop: 16 }}>
@@ -133,15 +128,7 @@ const DocumentForm = (formProps: FormProps) => {
           placeholder="Aucun cercle"
         />
       </Form.Item>
-      <Form.Item
-        label="Page web"
-        name="pair:webPage"
-        extra="Lien vers le document, s'il est ailleurs (pad, cloud...)"
-        rules={[{ type: 'url', message: 'Adresse invalide' }]}
-        normalize={(value?: string) => value?.trim() || undefined}
-      >
-        <Input placeholder="https://" />
-      </Form.Item>
+      <WebPageInput name="pair:webPage" />
     </Form>
   );
 };

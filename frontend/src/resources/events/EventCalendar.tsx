@@ -1,9 +1,57 @@
 import { useMemo, useState } from 'react';
 import { useCan, useGo, useList, useNavigation, useResourceParams } from '@refinedev/core';
-import { Badge, Calendar, Select, Spin } from 'antd';
+import { Badge, Button, Calendar, Empty, Grid, Input, List, Space, Spin, Typography } from 'antd';
+import { CalendarOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
-import { circleOptions, getDescendants, useCircles } from '../circles/common';
+import { CircleFilter, getDescendants, useCircleParam, useCircles } from '../circles/common';
 import type { Event } from './types';
+
+const dayKey = (date: Dayjs) => date.format('YYYY-MM-DD');
+
+// On small screens, the events of the month as a list, as in OrganiGraph
+const MonthList = ({ eventsByDay, openEventId }: { eventsByDay: Map<string, Event[]>; openEventId?: string }) => {
+  const { show } = useNavigation();
+  const [month, setMonth] = useState(() => dayjs().startOf('month'));
+
+  const days = [...eventsByDay.keys()].filter(key => dayjs(key).isSame(month, 'month')).sort();
+
+  return (
+    <>
+      <Space style={{ width: '100%', justifyContent: 'space-between', margin: '16px 0' }}>
+        <Button icon={<LeftOutlined />} onClick={() => setMonth(month.subtract(1, 'month'))} />
+        <Typography.Text strong style={{ textTransform: 'capitalize' }}>
+          {month.format('MMMM YYYY')}
+        </Typography.Text>
+        <Button icon={<RightOutlined />} onClick={() => setMonth(month.add(1, 'month'))} />
+      </Space>
+      {days.length === 0 && <Empty description="Aucun événement ce mois-ci" />}
+      {days.map(day => (
+        <div key={day}>
+          <Typography.Text type="secondary" style={{ textTransform: 'capitalize' }}>
+            {dayjs(day).format('dddd D MMMM')}
+          </Typography.Text>
+          <List
+            size="small"
+            dataSource={eventsByDay.get(day)}
+            renderItem={event => (
+              <List.Item
+                onClick={() => show('events', event.id)}
+                style={{ cursor: 'pointer', fontWeight: event.id === openEventId ? 'bold' : undefined }}
+              >
+                <List.Item.Meta
+                  avatar={<CalendarOutlined />}
+                  title={event.name}
+                  // Only the first day of an event spanning several days has its time
+                  description={dayjs(event.startTime).isSame(day, 'day') && dayjs(event.startTime).format('HH:mm')}
+                />
+              </List.Item>
+            )}
+          />
+        </div>
+      ))}
+    </>
+  );
+};
 
 const EventCalendar = () => {
   const go = useGo();
@@ -11,10 +59,16 @@ const EventCalendar = () => {
   const { show } = useNavigation();
   const { data: canCreate } = useCan({ resource: 'events', action: 'create' });
   const { id: openEventId } = useResourceParams();
-  const { result, query } = useList<Event>({ resource: 'events', pagination: { mode: 'off' } });
+  const [search, setSearch] = useState<string>();
+  // Applied in memory by the data provider until LDP containers can filter
+  const { result, query } = useList<Event>({
+    resource: 'events',
+    pagination: { mode: 'off' },
+    filters: search ? [{ field: 'q', operator: 'contains', value: search }] : []
+  });
   const { circles } = useCircles();
-  // Kept while records are opened in the panel, as the calendar is not rendered again
-  const [circleId, setCircleId] = useState<string>();
+  const [circleId, setCircleId] = useCircleParam();
+  const isMobile = Grid.useBreakpoint().md === false;
 
   // TODO filter on the server, once LDP containers can do it
   const events = useMemo(() => {
@@ -29,8 +83,7 @@ const EventCalendar = () => {
       if (!event.startTime) continue;
       const end = dayjs(event.endTime ?? event.startTime);
       for (let day = dayjs(event.startTime).startOf('day'); !day.isAfter(end, 'day'); day = day.add(1, 'day')) {
-        const key = day.format('YYYY-MM-DD');
-        days.set(key, [...(days.get(key) ?? []), event]);
+        days.set(dayKey(day), [...(days.get(dayKey(day)) ?? []), event]);
       }
     }
     for (const events of days.values()) events.sort((a, b) => a.startTime!.localeCompare(b.startTime!));
@@ -39,7 +92,7 @@ const EventCalendar = () => {
 
   const dateCellRender = (date: Dayjs) => (
     <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-      {(eventsByDay.get(date.format('YYYY-MM-DD')) ?? []).map(event => (
+      {(eventsByDay.get(dayKey(date)) ?? []).map(event => (
         <li
           key={event.id}
           onClick={e => {
@@ -61,30 +114,28 @@ const EventCalendar = () => {
 
   return (
     <Spin spinning={query.isLoading}>
-      <Select
-        allowClear
-        showSearch
-        optionFilterProp="label"
-        options={circleOptions(circles)}
-        value={circleId}
-        onChange={setCircleId}
-        placeholder="Tous les cercles"
-        style={{ width: 240 }}
-      />
-      <Calendar
-        cellRender={(date, info) => (info.type === 'date' ? dateCellRender(date) : info.originNode)}
-        onSelect={(date, { source }) => {
-          if (source === 'date' && canCreate?.can) {
-            go({
-              to: { resource: 'events', action: 'create' },
-              query: {
-                startTime: date.hour(18).minute(0).second(0).millisecond(0).toISOString(),
-                concerns: circleId
-              }
-            });
-          }
-        }}
-      />
+      <Space wrap>
+        <Input.Search allowClear placeholder="Rechercher" onSearch={value => setSearch(value || undefined)} />
+        <CircleFilter circles={circles} value={circleId} onChange={setCircleId} />
+      </Space>
+      {isMobile ? (
+        <MonthList eventsByDay={eventsByDay} openEventId={openEventId?.toString()} />
+      ) : (
+        <Calendar
+          cellRender={(date, info) => (info.type === 'date' ? dateCellRender(date) : info.originNode)}
+          onSelect={(date, { source }) => {
+            if (source === 'date' && canCreate?.can) {
+              go({
+                to: { resource: 'events', action: 'create' },
+                query: {
+                  startTime: date.hour(18).minute(0).second(0).millisecond(0).toISOString(),
+                  concerns: circleId
+                }
+              });
+            }
+          }}
+        />
+      )}
     </Spin>
   );
 };

@@ -7,6 +7,7 @@ import dayjs from 'dayjs';
 import SimpleList from '../../common/SimpleList';
 import MarkdownField from '../../common/MarkdownField';
 import MarkdownInput from '../../common/MarkdownInput';
+import { WebPageButton, WebPageInput } from '../../common/WebPage';
 import { CreateSide, EditSide, ShowSide } from '../../layout/SidePanels';
 import { CircleFilter, CircleTags, circleFilters, circleOptions, useCircleParam, useCircles } from '../circles/common';
 import { StatusTag, useTaskStatuses } from './statuses';
@@ -67,7 +68,11 @@ export const TaskShow = () => {
   const circle = circles.find(circle => circle.id === record?.['pair:documents']);
 
   return (
-    <ShowSide isLoading={query.isLoading} title={record?.['pair:label']}>
+    <ShowSide
+      isLoading={query.isLoading}
+      title={record?.['pair:label']}
+      extraButtons={<WebPageButton url={record?.['pair:webPage']} />}
+    >
       <MarkdownField value={record?.['pair:description']} />
       <Descriptions column={1} colon={false} style={{ marginTop: 16 }}>
         {record?.['pair:hasStatus'] && (
@@ -127,6 +132,7 @@ const TaskForm = (formProps: FormProps) => {
       >
         <DatePicker format="L" />
       </Form.Item>
+      <WebPageInput name="pair:webPage" />
     </Form>
   );
 };

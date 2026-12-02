@@ -1,6 +1,8 @@
 import { DatePicker, Form, Input, Select, type FormProps } from 'antd';
 import { circleOptions, useCircles } from '../circles/common';
 import dayjs from 'dayjs';
+import MarkdownInput from '../../common/MarkdownInput';
+import { WebPageInput } from '../../common/WebPage';
 
 // Stored as ISO strings, edited as dayjs objects
 const dateProps = {
@@ -44,8 +46,13 @@ const EventForm = (formProps: FormProps) => {
         <DatePicker showTime format="LLL" style={{ width: 260 }} />
       </Form.Item>
       <Form.Item label="Description" name="content">
-        <Input.TextArea rows={6} />
+        <MarkdownInput rows={8} />
       </Form.Item>
+      {/* By default, ActivityStreams considers the content as HTML */}
+      <Form.Item name="mediaType" initialValue="text/markdown" hidden>
+        <Input />
+      </Form.Item>
+      <WebPageInput name="url" />
     </Form>
   );
 };

@@ -1,5 +1,6 @@
 import { DateField } from '@refinedev/antd';
-import { Descriptions, Typography } from 'antd';
+import { Descriptions } from 'antd';
+import MarkdownField from '../../common/MarkdownField';
 import { CircleTags, useCircles } from '../circles/common';
 
 const EventDetails = ({ record }: { record?: Record<string, any> }) => {
@@ -22,9 +23,7 @@ const EventDetails = ({ record }: { record?: Record<string, any> }) => {
           </Descriptions.Item>
         )}
       </Descriptions>
-      {record?.content && (
-        <Typography.Paragraph style={{ whiteSpace: 'pre-line' }}>{record.content}</Typography.Paragraph>
-      )}
+      <MarkdownField value={record?.content} />
     </>
   );
 };
