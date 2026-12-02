@@ -1,3 +1,4 @@
+import { useTranslate } from '@refinedev/core';
 import { DatePicker, Form, Input, Select, type FormProps } from 'antd';
 import { circleOptions, useCircles } from '../circles/common';
 import dayjs from 'dayjs';
@@ -11,26 +12,27 @@ const dateProps = {
 };
 
 const EventForm = (formProps: FormProps) => {
+  const translate = useTranslate();
   const { circles } = useCircles();
   return (
     <Form {...formProps} layout="vertical">
-      <Form.Item label="Titre" name="name" rules={[{ required: true }]}>
+      <Form.Item label={translate('app.common.title')} name="name" rules={[{ required: true }]}>
         <Input />
       </Form.Item>
-      <Form.Item label="Cercle" name="pair:concerns">
+      <Form.Item label={translate('app.common.circle')} name="pair:concerns">
         <Select
           allowClear
           showSearch
           optionFilterProp="label"
           options={circleOptions(circles)}
-          placeholder="Aucun cercle"
+          placeholder={translate('app.common.noCircle')}
         />
       </Form.Item>
-      <Form.Item label="Début" name="startTime" rules={[{ required: true }]} {...dateProps}>
+      <Form.Item label={translate('app.events.start')} name="startTime" rules={[{ required: true }]} {...dateProps}>
         <DatePicker showTime format="LLL" style={{ width: 260 }} />
       </Form.Item>
       <Form.Item
-        label="Fin"
+        label={translate('app.events.end')}
         name="endTime"
         dependencies={['startTime']}
         rules={[
@@ -38,14 +40,14 @@ const EventForm = (formProps: FormProps) => {
             validator: (_, value) =>
               !value || !getFieldValue('startTime') || value >= getFieldValue('startTime')
                 ? Promise.resolve()
-                : Promise.reject(new Error("L'événement doit se terminer après son début"))
+                : Promise.reject(new Error(translate('app.events.endBeforeStart')))
           })
         ]}
         {...dateProps}
       >
         <DatePicker showTime format="LLL" style={{ width: 260 }} />
       </Form.Item>
-      <Form.Item label="Description" name="content">
+      <Form.Item label={translate('app.common.description')} name="content">
         <MarkdownInput rows={8} />
       </Form.Item>
       {/* By default, ActivityStreams considers the content as HTML */}

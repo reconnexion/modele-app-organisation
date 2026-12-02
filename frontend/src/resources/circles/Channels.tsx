@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslate } from '@refinedev/core';
 import { Space, Tag } from 'antd';
 import {
   CommentOutlined,
@@ -19,7 +20,9 @@ import {
   YoutubeFilled
 } from '@ant-design/icons';
 
-type Channel = { label: string; icon: ReactNode; color?: string };
+type Channel = { label?: string; labelKey?: string; icon: ReactNode; color?: string };
+
+const VIDEO_CALL: Channel = { labelKey: 'app.circles.videoCall', icon: <VideoCameraOutlined /> };
 
 const BY_DOMAIN: Record<string, Channel> = {
   'facebook.com': { label: 'Facebook', icon: <FacebookFilled />, color: '#4267B2' },
@@ -37,7 +40,7 @@ const BY_DOMAIN: Record<string, Channel> = {
   'chat.whatsapp.com': { label: 'WhatsApp', icon: <WhatsAppOutlined />, color: '#25d366' },
   'signal.group': { label: 'Signal', icon: <MessageOutlined />, color: '#3a76f0' },
   'matrix.to': { label: 'Matrix', icon: <MessageOutlined /> },
-  'meet.jit.si': { label: 'Visio', icon: <VideoCameraOutlined /> }
+  'meet.jit.si': VIDEO_CALL
 };
 
 // Self-hosted tools are recognized by the first part of their domain (forum.example.org...)
@@ -47,9 +50,9 @@ const BY_SUBDOMAIN: Record<string, Channel> = {
   chat: { label: 'Chat', icon: <MessageOutlined /> },
   mattermost: { label: 'Chat', icon: <MessageOutlined /> },
   element: { label: 'Matrix', icon: <MessageOutlined /> },
-  visio: { label: 'Visio', icon: <VideoCameraOutlined /> },
-  jitsi: { label: 'Visio', icon: <VideoCameraOutlined /> },
-  meet: { label: 'Visio', icon: <VideoCameraOutlined /> },
+  visio: VIDEO_CALL,
+  jitsi: VIDEO_CALL,
+  meet: VIDEO_CALL,
   peertube: { label: 'PeerTube', icon: <VideoCameraOutlined /> },
   pad: { label: 'Pad', icon: <EditOutlined /> }
 };
@@ -64,19 +67,22 @@ const getChannel = (url: string): Channel => {
   return BY_DOMAIN[hostname] ?? BY_SUBDOMAIN[hostname.split('.')[0]] ?? { label: hostname, icon: <LinkOutlined /> };
 };
 
-const Channels = ({ urls }: { urls: string[] }) => (
-  <Space size={[0, 8]} wrap>
-    {urls.map(url => {
-      const { label, icon, color } = getChannel(url);
-      return (
-        <a key={url} href={url} target="_blank" rel="noopener noreferrer" title={url}>
-          <Tag icon={icon} color={color} style={{ cursor: 'pointer' }}>
-            {label}
-          </Tag>
-        </a>
-      );
-    })}
-  </Space>
-);
+const Channels = ({ urls }: { urls: string[] }) => {
+  const translate = useTranslate();
+  return (
+    <Space size={[0, 8]} wrap>
+      {urls.map(url => {
+        const { label, labelKey, icon, color } = getChannel(url);
+        return (
+          <a key={url} href={url} target="_blank" rel="noopener noreferrer" title={url}>
+            <Tag icon={icon} color={color} style={{ cursor: 'pointer' }}>
+              {labelKey ? translate(labelKey) : label}
+            </Tag>
+          </a>
+        );
+      })}
+    </Space>
+  );
+};
 
 export default Channels;

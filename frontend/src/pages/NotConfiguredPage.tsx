@@ -1,3 +1,7 @@
 import { Result } from 'antd';
+import { useTranslate } from '@refinedev/core';
 
-export const NotConfiguredPage = () => <Result status="info" title="Cette application n'est pas encore configurée" />;
+export const NotConfiguredPage = () => {
+  const translate = useTranslate();
+  return <Result status="info" title={translate('app.configure.notConfigured')} />;
+};

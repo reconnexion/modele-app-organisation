@@ -1,46 +1,46 @@
-# Modèle d'app pour organisation
+# App template for organizations
 
-Un calendrier partagé dont les données sont stockées dans un porte-données collectif (un groupe sur un Pod provider ActivityPods). Le backend ne stocke aucune donnée métier, seulement sa clé et l'URI du porte-données (dans `data/`).
+An app for organizations (circles, calendar, projects and documents) whose data is stored in a collective Pod (a group on an ActivityPods Pod provider). The backend stores no business data, only its key and the URI of the collective Pod (in `data/`).
 
-L'application dépend de fonctionnalités qui ne sont pas encore publiées : pour l'instant, il faut la tester avec un Pod provider local.
+The app depends on features which are not released yet: for now, it must be tested with a local Pod provider.
 
-## Prérequis
+## Requirements
 
-- Node 24 et Yarn 1
+- Node 24 and Yarn 1
 - Docker
 - [Yalc](https://github.com/wclr/yalc) (`npm install -g yalc`)
-- Un clone local d'[ActivityPods](https://github.com/activitypods/activitypods) (branche `next`), pour les paquets `refine-*` et `app-manifest`
+- A local clone of [ActivityPods](https://github.com/activitypods/activitypods) (`next` branch), for the `refine-*` and `app-manifest` packages
 
-## Lancer le Pod provider
+## Run the Pod provider
 
-### Avec Docker
+### With Docker
 
-Le fichier `docker-compose.yml` lance le Pod provider à partir des images `activitypods/backend:next` et `activitypods/frontend:next` (branche `next` d'ActivityPods, groupes activés), avec Fuseki, Redis et Mailcatcher :
+The `docker-compose.yml` file runs the Pod provider from the `activitypods/backend:next` and `activitypods/frontend:next` images (`next` branch of ActivityPods, groups enabled), with Fuseki, Redis and Mailcatcher:
 
 ```bash
 cd /MODELE_APP_ORGANISATION_REPO
 docker compose up -d
 ```
 
-Le backend est disponible sur http://localhost:3000 et le frontend sur http://localhost:5000. Le backend utilise le réseau de l'hôte, pour joindre l'application sur `localhost:4000` (Linux uniquement). Les données du Pod provider sont dans `data/fuseki`, `data/redis`, `data/jwt` et `data/uploads`.
+The backend is available on http://localhost:3000 and the frontend on http://localhost:5000. The backend uses the host network, to reach the app on `localhost:4000` (Linux only). The data of the Pod provider is in `data/fuseki`, `data/redis`, `data/jwt` and `data/uploads`.
 
-Pour passer à la dernière version des images :
+To switch to the latest version of the images:
 
 ```bash
 docker compose pull
 docker compose up -d
 ```
 
-### Depuis les sources
+### From the sources
 
-Pour modifier le Pod provider ou SemApps. Il faut alors aussi un clone local de [SemApps](https://github.com/assemblee-virtuelle/semapps) (branche `next`), en plus de celui d'ActivityPods :
+To modify the Pod provider or SemApps. You then also need a local clone of [SemApps](https://github.com/assemblee-virtuelle/semapps) (`next` branch), in addition to the ActivityPods one:
 
 ```bash
 git clone -b next https://github.com/assemblee-virtuelle/semapps.git
 git clone -b next https://github.com/activitypods/activitypods.git
 ```
 
-#### Paquets SemApps
+#### SemApps packages
 
 ```bash
 cd /SEMAPPS_REPO
@@ -50,7 +50,7 @@ yarn install
 yarn run link-all
 cd ../frontend
 yarn install
-yarn run build # Publie aussi les paquets sur Yalc
+yarn run build # Also publishes the packages on Yalc
 ```
 
 #### Backend
@@ -65,19 +65,19 @@ yarn install
 yarn run link-semapps-packages
 ```
 
-Les groupes doivent être activés. Créer un fichier `.env.local` dans le répertoire `backend` :
+Groups must be enabled. Create a `.env.local` file in the `backend` directory:
 
 ```
 SEMAPPS_ENABLE_GROUPS=true
 ```
 
-Puis :
+Then:
 
 ```bash
 yarn run dev
 ```
 
-Le backend est disponible sur http://localhost:3000.
+The backend is available on http://localhost:3000.
 
 #### Frontend
 
@@ -88,17 +88,17 @@ yarn run link-semapps-packages
 yarn run dev
 ```
 
-Le frontend est disponible sur http://localhost:5000.
+The frontend is available on http://localhost:5000.
 
-## Paquets de l'app framework
+## App framework packages
 
-Les paquets `refine-*` et `app-manifest` utilisés par l'application doivent aussi être construits depuis la branche `next` d'ActivityPods. Si ce n'est pas déjà fait, cloner le dépôt :
+The `refine-*` and `app-manifest` packages used by the app must also be built from the `next` branch of ActivityPods. If not done yet, clone the repository:
 
 ```bash
 git clone -b next https://github.com/activitypods/activitypods.git
 ```
 
-Puis :
+Then:
 
 ```bash
 cd /ACTIVITYPODS_REPO/app-framework
@@ -109,7 +109,7 @@ cd refine-hooks && yarn run build && cd ..
 cd refine-antd && yarn run build && cd ..
 ```
 
-## Lancer l'application
+## Run the app
 
 ```bash
 cd /MODELE_APP_ORGANISATION_REPO
@@ -122,22 +122,22 @@ cd ..
 yarn run dev
 ```
 
-La configuration par défaut (voir `.env.example`) fonctionne avec le Pod provider local. Si besoin, la copier dans `.env`.
+The default configuration (see `.env.example`) works with the local Pod provider. If needed, copy it to `.env`.
 
-L'application est disponible sur http://localhost:4000. Toujours utiliser cette URL, et non le port de Vite : c'est le backend qui sert le client ID (`/app.json`) et l'API.
+The app is available on http://localhost:4000. Always use this URL, not the Vite port: the backend serves the client ID (`/app.json`) and the API.
 
-## Configurer l'application
+## Configure the app
 
-Tant qu'elle n'est pas configurée, l'application affiche seulement un message « non configurée ». Aller sur http://localhost:4000/configure :
+As long as it is not configured, the app only shows a "not configured" message. Go to http://localhost:4000/configure:
 
-1. **Hébergeur** : garder `http://localhost:3000` et cliquer sur « Se connecter », ou sur « Créer un compte » si vous n'avez pas encore de compte. Les e-mails envoyés par le Pod provider sont lisibles sur http://localhost:1080.
-2. **Porte-données** : cliquer sur « Créer le porte-données ». Vous êtes redirigé vers la page de création de groupe du Pod provider, avec l'identifiant et le nom déjà remplis. Créer le groupe : vous en serez le propriétaire.
-3. **Autorisation** : de retour sur l'application, vous êtes redirigé vers l'écran d'autorisation du Pod provider, qui propose d'enregistrer l'application sur le groupe. Accepter.
+1. **Pod provider**: keep `http://localhost:3000` and click on "Log in", or on "Create an account" if you don't have an account yet. The emails sent by the Pod provider can be read on http://localhost:1080.
+2. **Collective Pod**: click on "Choose the collective Pod". You are redirected to the Pod provider, where you can choose a group you manage, or create a new one, with its ID and name already filled. You will be its owner.
+3. **Authorization**: back on the app, give it a name and choose whether it is restricted to the members of the group, then click on "Authorize the app". You are redirected to the authorization screen of the Pod provider, which offers to register the app on the group. Accept.
 
-Le backend vérifie alors que la WebID est bien un groupe et que l'application y est enregistrée, puis écrit `data/config.json`. Vous êtes redirigé vers l'accueil, où vous pouvez créer des événements dans le calendrier partagé.
+The backend then checks that the WebID is a group and that the app is registered on it, then writes `data/config.json`. You are redirected to the home page.
 
-Une fois l'application configurée, `/configure` redirige vers l'accueil. Pour recommencer, arrêter l'application et supprimer `data/config.json` (ainsi que `data/pending-storage.json` s'il existe).
+Once the app is configured, `/configure` redirects to the home page. To start over, stop the app and delete `data/config.json` (and `data/pending-storage.json` if it exists).
 
-### Membres
+### Members
 
-Les autres utilisateurs doivent d'abord être ajoutés au groupe sur le Pod provider. À leur connexion à l'application, ils sont redirigés vers l'écran d'autorisation pour l'enregistrer sur leur propre Pod.
+The other users must first be added to the group on the Pod provider, or join it if the group allows it. When they log in to the app, they are redirected to the authorization screen to register it on their own Pod.

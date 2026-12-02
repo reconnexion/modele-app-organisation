@@ -6,7 +6,6 @@ import type { ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Outlet, Navigate, useLocation } from 'react-router';
 import { useEffect, useMemo } from 'react';
 import { App as AntdApp, ConfigProvider, Result, Spin } from 'antd';
-import frFR from 'antd/locale/fr_FR';
 import Icon, { CalendarOutlined, CheckSquareOutlined, FileTextOutlined } from '@ant-design/icons';
 
 import '@ant-design/v5-patch-for-react-19';
@@ -15,8 +14,9 @@ import '@refinedev/antd/dist/reset.css';
 import { authProvider, createProviders, DEFAULT_POD_PROVIDER } from './providers';
 import Layout, { PRIMARY_COLOR } from './layout/Layout';
 import SplitView from './layout/SplitView';
-import { i18nProvider } from './i18n';
-import useAppStatus, { AppStatus } from './useAppStatus';
+import { antdLocale, i18nProvider, translate } from './i18n';
+import useAppStatus, { AppStatusContext, type AppStatus } from './useAppStatus';
+import AccessScreen, { useAccess } from './pages/AccessScreen';
 import { ConfigurePage } from './pages/ConfigurePage';
 import { LoginCallbackPage } from './pages/LoginCallbackPage';
 import { NotConfiguredPage } from './pages/NotConfiguredPage';
@@ -41,11 +41,23 @@ const CircleIcon = () => (
 
 const getAppName = (status: AppStatus) => status.name ?? manifest.name;
 
-const PublicLayout = ({ status }: { status: AppStatus }) => (
-  <Layout groupWebId={status.storageWebId} appName={getAppName(status)} appIcon={status.thumbnail}>
-    <Outlet />
-  </Layout>
-);
+const PublicLayout = ({ status }: { status: AppStatus }) => {
+  const access = useAccess(status);
+  return (
+    <Layout
+      groupWebId={status.storageWebId}
+      appName={getAppName(status)}
+      appIcon={status.thumbnail}
+      restricted={access !== 'granted'}
+    >
+      {access === 'granted' ? (
+        <Outlet />
+      ) : (
+        <AccessScreen access={access} status={{ ...status, name: getAppName(status) }} />
+      )}
+    </Layout>
+  );
+};
 
 const AuthenticatedLayout = () => (
   <Authenticated key="authenticated-routes" fallback={<CatchAllNavigate to="/login" />}>
@@ -139,8 +151,14 @@ const crudRoutes = (name: string) => ({
 });
 
 const App = () => {
-  const { status, error } = useAppStatus();
-  const providers = useMemo(() => status && createProviders(status.storageWebId), [status]);
+  const { status, setStatus, error } = useAppStatus();
+  const loaded = !!status;
+  // Not created again when the settings change
+  const providers = useMemo(
+    () => (loaded ? createProviders(status?.storageWebId) : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [loaded, status?.storageWebId]
+  );
 
   useEffect(() => {
     if (!status?.thumbnail) return;
@@ -151,44 +169,58 @@ const App = () => {
   }, [status?.thumbnail]);
 
   return (
-    <BrowserRouter>
-      <ConfigProvider theme={{ token: { colorPrimary: PRIMARY_COLOR, colorLink: PRIMARY_COLOR } }} locale={frFR}>
-        <AntdApp>
-          {error ? (
-            <Result status="error" title={error.message} />
-          ) : !status || !providers ? (
-            <Spin fullscreen />
-          ) : (
-            <Refine
-              authProvider={authProvider}
-              dataProvider={providers.dataProvider}
-              accessControlProvider={providers.accessControlProvider}
-              liveProvider={providers.liveProvider}
-              routerProvider={routerProvider}
-              i18nProvider={i18nProvider}
-              resources={[
-                { ...crudRoutes('circles'), meta: { label: 'Cercles', icon: <CircleIcon />, canDelete: true } },
-                { ...crudRoutes('events'), meta: { label: 'Agenda', icon: <CalendarOutlined />, canDelete: true } },
-                { ...crudRoutes('tasks'), meta: { label: 'Projets', icon: <CheckSquareOutlined />, canDelete: true } },
-                {
-                  ...crudRoutes('documents'),
-                  meta: { label: 'Documents', icon: <FileTextOutlined />, canDelete: true }
-                }
-              ]}
-              notificationProvider={useNotificationProvider}
-              options={{
-                syncWithLocation: true,
-                disableTelemetry: true,
-                liveMode: 'auto'
-              }}
-            >
-              <AppRoutes status={status} />
-              <DocumentTitleHandler handler={() => getAppName(status)} />
-            </Refine>
-          )}
-        </AntdApp>
-      </ConfigProvider>
-    </BrowserRouter>
+    <AppStatusContext.Provider value={{ status, setStatus }}>
+      <BrowserRouter>
+        <ConfigProvider
+          theme={{ token: { colorPrimary: PRIMARY_COLOR, colorLink: PRIMARY_COLOR } }}
+          locale={antdLocale}
+        >
+          <AntdApp>
+            {error ? (
+              <Result status="error" title={error.message} />
+            ) : !status || !providers ? (
+              <Spin fullscreen />
+            ) : (
+              <Refine
+                authProvider={authProvider}
+                dataProvider={providers.dataProvider}
+                accessControlProvider={providers.accessControlProvider}
+                liveProvider={providers.liveProvider}
+                routerProvider={routerProvider}
+                i18nProvider={i18nProvider}
+                resources={[
+                  {
+                    ...crudRoutes('circles'),
+                    meta: { label: translate('app.resources.circles'), icon: <CircleIcon />, canDelete: true }
+                  },
+                  {
+                    ...crudRoutes('events'),
+                    meta: { label: translate('app.resources.events'), icon: <CalendarOutlined />, canDelete: true }
+                  },
+                  {
+                    ...crudRoutes('tasks'),
+                    meta: { label: translate('app.resources.tasks'), icon: <CheckSquareOutlined />, canDelete: true }
+                  },
+                  {
+                    ...crudRoutes('documents'),
+                    meta: { label: translate('app.resources.documents'), icon: <FileTextOutlined />, canDelete: true }
+                  }
+                ]}
+                notificationProvider={useNotificationProvider}
+                options={{
+                  syncWithLocation: true,
+                  disableTelemetry: true,
+                  liveMode: 'auto'
+                }}
+              >
+                <AppRoutes status={status} />
+                <DocumentTitleHandler handler={() => getAppName(status)} />
+              </Refine>
+            )}
+          </AntdApp>
+        </ConfigProvider>
+      </BrowserRouter>
+    </AppStatusContext.Provider>
   );
 };
 

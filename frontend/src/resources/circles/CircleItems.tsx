@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { CreateButton } from '@refinedev/antd';
-import { useList, useNavigation, type BaseRecord } from '@refinedev/core';
+import { useList, useNavigation, useTranslate, type BaseRecord } from '@refinedev/core';
 import { List, Space } from 'antd';
 import { Link } from 'react-router';
 
@@ -22,6 +22,7 @@ const CircleItems = ({
   createLabel: string;
   max?: number;
 }) => {
+  const translate = useTranslate();
   const { showUrl, listUrl } = useNavigation();
   const { result, query } = useList({ resource, pagination: { mode: 'off' } });
 
@@ -56,7 +57,9 @@ const CircleItems = ({
           {createLabel}
         </CreateButton>
         {/* With the sub-circles */}
-        <Link to={`${listUrl(resource)}?${new URLSearchParams({ circle: circleId })}`}>Voir tout</Link>
+        <Link to={`${listUrl(resource)}?${new URLSearchParams({ circle: circleId })}`}>
+          {translate('app.common.seeAll')}
+        </Link>
       </Space>
     </div>
   );

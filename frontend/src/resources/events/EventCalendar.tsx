@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useCan, useGo, useList, useNavigation, useResourceParams } from '@refinedev/core';
+import { useCan, useGo, useList, useNavigation, useResourceParams, useTranslate } from '@refinedev/core';
 import { Badge, Button, Calendar, Empty, Grid, Input, List, Space, Spin, Typography } from 'antd';
 import { CalendarOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -10,6 +10,7 @@ const dayKey = (date: Dayjs) => date.format('YYYY-MM-DD');
 
 // On small screens, the events of the month as a list, as in OrganiGraph
 const MonthList = ({ eventsByDay, openEventId }: { eventsByDay: Map<string, Event[]>; openEventId?: string }) => {
+  const translate = useTranslate();
   const { show } = useNavigation();
   const [month, setMonth] = useState(() => dayjs().startOf('month'));
 
@@ -24,7 +25,7 @@ const MonthList = ({ eventsByDay, openEventId }: { eventsByDay: Map<string, Even
         </Typography.Text>
         <Button icon={<RightOutlined />} onClick={() => setMonth(month.add(1, 'month'))} />
       </Space>
-      {days.length === 0 && <Empty description="Aucun événement ce mois-ci" />}
+      {days.length === 0 && <Empty description={translate('app.events.noEventThisMonth')} />}
       {days.map(day => (
         <div key={day}>
           <Typography.Text type="secondary" style={{ textTransform: 'capitalize' }}>
@@ -54,6 +55,7 @@ const MonthList = ({ eventsByDay, openEventId }: { eventsByDay: Map<string, Even
 };
 
 const EventCalendar = () => {
+  const translate = useTranslate();
   const go = useGo();
   // Unlike go(), it encodes the URI of the event
   const { show } = useNavigation();
@@ -115,7 +117,11 @@ const EventCalendar = () => {
   return (
     <Spin spinning={query.isLoading}>
       <Space wrap>
-        <Input.Search allowClear placeholder="Rechercher" onSearch={value => setSearch(value || undefined)} />
+        <Input.Search
+          allowClear
+          placeholder={translate('app.common.search')}
+          onSearch={value => setSearch(value || undefined)}
+        />
         <CircleFilter circles={circles} value={circleId} onChange={setCircleId} />
       </Space>
       {isMobile ? (

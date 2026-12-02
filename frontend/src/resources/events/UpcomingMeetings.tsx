@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { CreateButton } from '@refinedev/antd';
-import { useList, useNavigation } from '@refinedev/core';
+import { useList, useNavigation, useTranslate } from '@refinedev/core';
 import { List } from 'antd';
 import { CalendarOutlined } from '@ant-design/icons';
 import { Link } from 'react-router';
@@ -8,6 +8,7 @@ import dayjs from 'dayjs';
 import type { Event } from './types';
 
 const UpcomingMeetings = ({ circleId, max = 4 }: { circleId: string; max?: number }) => {
+  const translate = useTranslate();
   const { showUrl } = useNavigation();
   const { result, query } = useList<Event>({ resource: 'events', pagination: { mode: 'off' } });
 
@@ -26,7 +27,7 @@ const UpcomingMeetings = ({ circleId, max = 4 }: { circleId: string; max?: numbe
         size="small"
         loading={query.isLoading}
         dataSource={meetings}
-        locale={{ emptyText: 'Aucune réunion prévue pour le moment' }}
+        locale={{ emptyText: translate('app.circles.noUpcomingMeeting') }}
         renderItem={event => (
           <List.Item>
             <List.Item.Meta
@@ -38,7 +39,7 @@ const UpcomingMeetings = ({ circleId, max = 4 }: { circleId: string; max?: numbe
         )}
       />
       <CreateButton resource="events" size="small" meta={{ query: { concerns: circleId } }}>
-        Nouvelle réunion
+        {translate('app.circles.newMeeting')}
       </CreateButton>
     </div>
   );

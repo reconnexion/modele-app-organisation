@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from '@refinedev/antd';
 import { useSearchParams } from 'react-router';
-import { useGetIdentity, useMany, useShow, type BaseRecord, type CrudFilters } from '@refinedev/core';
+import { useGetIdentity, useMany, useShow, useTranslate, type BaseRecord, type CrudFilters } from '@refinedev/core';
 import type { Identity } from '@activitypods/refine-providers';
 import { Avatar, Descriptions, Form, Input, Select, Space, type FormProps } from 'antd';
 import { UserOutlined } from '@ant-design/icons';
@@ -36,6 +36,7 @@ const Author = ({ author }: { author?: { name: string; avatar?: string } }) =>
   ) : null;
 
 export const DocumentList = () => {
+  const translate = useTranslate();
   const { circles } = useCircles();
   const [circleId, setCircleId] = useCircleParam();
   const [search, setSearch] = useState<string>();
@@ -51,7 +52,11 @@ export const DocumentList = () => {
   return (
     <>
       <Space wrap style={{ marginBottom: 16 }}>
-        <Input.Search allowClear placeholder="Rechercher" onSearch={value => setSearch(value || undefined)} />
+        <Input.Search
+          allowClear
+          placeholder={translate('app.common.search')}
+          onSearch={value => setSearch(value || undefined)}
+        />
         <CircleFilter circles={circles} value={circleId} onChange={setCircleId} />
       </Space>
       <SimpleList
@@ -60,13 +65,17 @@ export const DocumentList = () => {
         onDataChange={setRecords}
         columns={[
           {
-            title: 'Cercle',
+            title: translate('app.common.circle'),
             dataIndex: 'pair:documents',
             render: id => circles.find(circle => circle.id === id)?.['pair:label']
           },
-          { title: 'Auteur', dataIndex: 'dc:creator', render: id => <Author author={getAuthor(id)} /> },
           {
-            title: 'Créé le',
+            title: translate('app.common.author'),
+            dataIndex: 'dc:creator',
+            render: id => <Author author={getAuthor(id)} />
+          },
+          {
+            title: translate('app.common.createdAt'),
             dataIndex: 'dc:created',
             sorter: true,
             render: date => date && dayjs(date).format('L')
@@ -78,6 +87,7 @@ export const DocumentList = () => {
 };
 
 export const DocumentShow = () => {
+  const translate = useTranslate();
   const { result: record, query } = useShow();
   const { circles } = useCircles();
   const getAuthor = useAuthors(record ? [record] : []);
@@ -92,17 +102,19 @@ export const DocumentShow = () => {
       <MarkdownField value={record?.['pair:description']} />
       <Descriptions column={1} colon={false} style={{ marginTop: 16 }}>
         {circle && (
-          <Descriptions.Item label="Cercle">
+          <Descriptions.Item label={translate('app.common.circle')}>
             <CircleTags circles={[circle]} />
           </Descriptions.Item>
         )}
         {record?.['dc:creator'] && (
-          <Descriptions.Item label="Auteur">
+          <Descriptions.Item label={translate('app.common.author')}>
             <Author author={getAuthor(record['dc:creator'])} />
           </Descriptions.Item>
         )}
         {record?.['dc:created'] && (
-          <Descriptions.Item label="Créé le">{dayjs(record['dc:created']).format('LLL')}</Descriptions.Item>
+          <Descriptions.Item label={translate('app.common.createdAt')}>
+            {dayjs(record['dc:created']).format('LLL')}
+          </Descriptions.Item>
         )}
       </Descriptions>
     </ShowSide>
@@ -110,22 +122,23 @@ export const DocumentShow = () => {
 };
 
 const DocumentForm = (formProps: FormProps) => {
+  const translate = useTranslate();
   const { circles } = useCircles();
   return (
     <Form {...formProps} layout="vertical">
-      <Form.Item label="Titre" name="pair:label" rules={[{ required: true, whitespace: true }]}>
+      <Form.Item label={translate('app.common.title')} name="pair:label" rules={[{ required: true, whitespace: true }]}>
         <Input />
       </Form.Item>
-      <Form.Item label="Description" name="pair:description">
+      <Form.Item label={translate('app.common.description')} name="pair:description">
         <MarkdownInput rows={10} />
       </Form.Item>
-      <Form.Item label="Cercle" name="pair:documents">
+      <Form.Item label={translate('app.common.circle')} name="pair:documents">
         <Select
           allowClear
           showSearch
           optionFilterProp="label"
           options={circleOptions(circles)}
-          placeholder="Aucun cercle"
+          placeholder={translate('app.common.noCircle')}
         />
       </Form.Item>
       <WebPageInput name="pair:webPage" />
@@ -134,19 +147,21 @@ const DocumentForm = (formProps: FormProps) => {
 };
 
 export const DocumentCreate = () => {
+  const translate = useTranslate();
   const [searchParams] = useSearchParams();
   const { formProps, saveButtonProps } = useForm({ redirect: 'show' });
   return (
-    <CreateSide title="Nouveau document" saveButtonProps={saveButtonProps}>
+    <CreateSide title={translate('app.documents.create')} saveButtonProps={saveButtonProps}>
       <DocumentForm {...formProps} initialValues={{ 'pair:documents': searchParams.get('documents') ?? undefined }} />
     </CreateSide>
   );
 };
 
 export const DocumentEdit = () => {
+  const translate = useTranslate();
   const { formProps, saveButtonProps, query } = useForm({ redirect: 'show' });
   return (
-    <EditSide title="Modifier le document" saveButtonProps={saveButtonProps} isLoading={query?.isLoading}>
+    <EditSide title={translate('app.documents.edit')} saveButtonProps={saveButtonProps} isLoading={query?.isLoading}>
       <DocumentForm {...formProps} />
     </EditSide>
   );

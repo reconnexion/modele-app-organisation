@@ -1,6 +1,13 @@
 import { useEffect } from 'react';
 import { useTable } from '@refinedev/antd';
-import { useNavigation, useResourceParams, type BaseRecord, type CrudFilters, type CrudSort } from '@refinedev/core';
+import {
+  useNavigation,
+  useResourceParams,
+  useTranslate,
+  type BaseRecord,
+  type CrudFilters,
+  type CrudSort
+} from '@refinedev/core';
 import { Table, type TableColumnsType } from 'antd';
 
 type SimpleListProps = {
@@ -18,6 +25,7 @@ const SimpleList = ({
   sorter = { field: 'pair:label', order: 'asc' },
   onDataChange
 }: SimpleListProps) => {
+  const translate = useTranslate();
   const { show } = useNavigation();
   const { resource, id } = useResourceParams();
   // The URL is the one of the record opened in the panel
@@ -40,7 +48,7 @@ const SimpleList = ({
         onClick: () => show(resource!.name, record.id!),
         style: { cursor: 'pointer', background: record.id === id ? '#e6f7f1' : undefined }
       })}
-      columns={[{ title: 'Nom', dataIndex: 'pair:label', sorter: true }, ...columns]}
+      columns={[{ title: translate('app.common.name'), dataIndex: 'pair:label', sorter: true }, ...columns]}
     />
   );
 };

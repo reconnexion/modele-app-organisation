@@ -1,4 +1,4 @@
-import { useList, useNavigation, type CrudFilters } from '@refinedev/core';
+import { useList, useNavigation, useTranslate, type CrudFilters } from '@refinedev/core';
 import { Select, Space, Tag } from 'antd';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -57,20 +57,23 @@ export const CircleFilter = ({
   circles: Circle[];
   value?: string;
   onChange: (value?: string) => void;
-}) => (
-  <Select
-    allowClear
-    showSearch
-    optionFilterProp="label"
-    options={circleOptions(circles)}
-    value={value}
-    onChange={onChange}
-    placeholder="Tous les cercles"
-    style={{ width: 220 }}
-  />
-);
+}) => {
+  const translate = useTranslate();
+  return (
+    <Select
+      allowClear
+      showSearch
+      optionFilterProp="label"
+      options={circleOptions(circles)}
+      value={value}
+      onChange={onChange}
+      placeholder={translate('app.common.allCircles')}
+      style={{ width: 220 }}
+    />
+  );
+};
 
-// Initialized with `?circle=` (the "Voir tout" links of the circles), and kept while records are opened
+// Initialized with `?circle=` (the "See all" links of the circles), and kept while records are opened
 export const useCircleParam = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [circleId, setCircleId] = useState(searchParams.get('circle') ?? undefined);

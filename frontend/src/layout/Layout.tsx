@@ -1,77 +1,119 @@
-import type { ReactNode } from 'react';
-import { useGetIdentity, useLogout, useMenu, useResourceParams } from '@refinedev/core';
+import { useState, type ReactNode } from 'react';
+import { useGetIdentity, useLogout, useMenu, useResourceParams, useTranslate } from '@refinedev/core';
 import { CreateButton } from '@refinedev/antd';
 import type { Identity } from '@activitypods/refine-providers';
 import { useAccessControlRefresh, useGroupMembership } from '@activitypods/refine-hooks';
 import { JoinGroupButton, ShareButton } from '@activitypods/refine-antd';
-import { App, Avatar, Button, Dropdown, Grid, Layout as AntdLayout, Space, Tabs, Typography } from 'antd';
-import { LogoutOutlined, UserDeleteOutlined, UserOutlined } from '@ant-design/icons';
-import { useNavigate } from 'react-router';
+import { Alert, App, Avatar, Button, Dropdown, Empty, Grid, Layout as AntdLayout, Space, Tabs, Typography } from 'antd';
+import { LogoutOutlined, SettingOutlined, UserDeleteOutlined, UserOutlined } from '@ant-design/icons';
+import { Navigate, useNavigate } from 'react-router';
 import { clientId } from 'virtual:app-manifest';
 import { TABS_HEIGHT } from './SplitView';
+import SettingsModal from './SettingsModal';
+import { useAppStatusContext } from '../useAppStatus';
+import useListable from '../common/useListable';
 
 export const PRIMARY_COLOR = '#21b082';
 
+const ADMIN_RIGHTS = ['interop:ManageRoles', 'http://www.w3.org/ns/solid/interop#ManageRoles'];
+
 const UserMenu = ({ identity, groupWebId }: { identity?: Identity; groupWebId?: string }) => {
+  const translate = useTranslate();
   const { mutate: logout } = useLogout();
   const { modal } = App.useApp();
-  const { status, leave } = useGroupMembership(groupWebId);
+  const { status, leave, membership } = useGroupMembership(groupWebId);
+  const isAdmin = membership?.specialRights.some(right => ADMIN_RIGHTS.includes(right));
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const confirmLeave = () =>
     modal.confirm({
-      title: 'Quitter le groupe ?',
-      content: "Vous n'aurez plus accès aux données réservées à ses membres.",
-      okText: 'Quitter',
+      title: translate('app.layout.leaveGroupConfirm'),
+      content: translate('app.layout.leaveGroupContent'),
+      okText: translate('app.layout.leave'),
       okButtonProps: { danger: true },
-      cancelText: 'Annuler',
+      cancelText: translate('buttons.cancel'),
       onOk: () => leave()
     });
 
   return (
-    <Dropdown
-      trigger={['click']}
-      menu={{
-        items: [
-          { key: 'name', label: identity?.name, disabled: true },
-          { type: 'divider' },
-          ...(status === 'member'
-            ? [{ key: 'leave', label: 'Quitter le groupe', icon: <UserDeleteOutlined />, onClick: confirmLeave }]
-            : []),
-          { key: 'logout', label: 'Se déconnecter', icon: <LogoutOutlined />, onClick: () => logout() }
-        ]
-      }}
-    >
-      <Avatar
-        src={identity?.avatar}
-        icon={!identity?.avatar && <UserOutlined />}
-        style={{ cursor: 'pointer', border: '2px solid rgba(255,255,255,0.8)' }}
-      />
-    </Dropdown>
+    <>
+      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <Dropdown
+        trigger={['click']}
+        menu={{
+          items: [
+            { key: 'name', label: identity?.name, disabled: true },
+            { type: 'divider' },
+            ...(isAdmin
+              ? [
+                  {
+                    key: 'settings',
+                    label: translate('app.layout.settings'),
+                    icon: <SettingOutlined />,
+                    onClick: () => setSettingsOpen(true)
+                  }
+                ]
+              : []),
+            ...(status === 'member'
+              ? [
+                  {
+                    key: 'leave',
+                    label: translate('app.layout.leaveGroup'),
+                    icon: <UserDeleteOutlined />,
+                    onClick: confirmLeave
+                  }
+                ]
+              : []),
+            { key: 'logout', label: translate('app.common.logout'), icon: <LogoutOutlined />, onClick: () => logout() }
+          ]
+        }}
+      >
+        <Avatar
+          src={identity?.avatar}
+          icon={!identity?.avatar && <UserOutlined />}
+          style={{ cursor: 'pointer', border: '2px solid rgba(255,255,255,0.8)' }}
+        />
+      </Dropdown>
+    </>
   );
+};
+
+// Visitors who are not logged in would only see empty pages
+const PublicDataWarning = ({ groupWebId }: { groupWebId?: string }) => {
+  const translate = useTranslate();
+  const { status } = useAppStatusContext();
+  const { membership } = useGroupMembership(groupWebId);
+  const isAdmin = membership?.specialRights.some(right => ADMIN_RIGHTS.includes(right));
+  if (!isAdmin || status?.requireLogin !== false || status.publicData !== false) return null;
+  return <Alert banner type="warning" message={translate('app.layout.publicDataWarning')} />;
 };
 
 // One tab per resource, with the buttons acting on the current one
 const TabsMenu = () => {
+  const translate = useTranslate();
   const navigate = useNavigate();
   const screens = Grid.useBreakpoint();
   const { menuItems } = useMenu();
   const { resource } = useResourceParams();
+  const listable = useListable(menuItems.map(item => item.name));
+  const items = menuItems.filter(item => listable?.includes(item.name));
 
   return (
     <Tabs
       activeKey={resource?.name}
-      onChange={key => navigate(menuItems.find(item => item.name === key)!.route!)}
+      onChange={key => navigate(items.find(item => item.name === key)!.route!)}
       tabBarStyle={{ margin: 0, height: TABS_HEIGHT }}
-      items={menuItems.map(item => ({
+      items={items.map(item => ({
         key: item.name,
         label: screens.sm ? item.label : undefined,
         icon: item.icon
       }))}
       tabBarExtraContent={
-        resource && (
+        resource &&
+        listable?.includes(resource.name) && (
           <Space>
             <ShareButton clientId={clientId} resource={resource.name}>
-              {screens.sm && 'Permissions'}
+              {screens.sm && translate('app.layout.permissions')}
             </ShareButton>
             <CreateButton resource={resource.name} hideText={!screens.sm} />
           </Space>
@@ -81,18 +123,35 @@ const TabsMenu = () => {
   );
 };
 
+// The tabs whose data cannot be read are hidden, so are their pages
+const ListableContent = ({ children }: { children: ReactNode }) => {
+  const translate = useTranslate();
+  const { menuItems } = useMenu();
+  const { resource } = useResourceParams();
+  const listable = useListable(menuItems.map(item => item.name));
+
+  if (!listable || !resource || listable.includes(resource.name)) return children;
+  const first = menuItems.find(item => listable.includes(item.name));
+  if (first?.route) return <Navigate to={first.route} replace />;
+  return <Empty style={{ padding: 48 }} description={translate('app.layout.noAccessibleData')} />;
+};
+
 const Layout = ({
   children,
   groupWebId,
   appName,
-  appIcon
+  appIcon,
+  restricted
 }: {
   children: ReactNode;
   groupWebId?: string;
   appName: string;
   appIcon?: string;
+  // Shown to the visitors who cannot use the app, without the tabs
+  restricted?: boolean;
 }) => {
   const { data: identity } = useGetIdentity<Identity>();
+  const translate = useTranslate();
   const navigate = useNavigate();
   useAccessControlRefresh();
 
@@ -120,26 +179,29 @@ const Layout = ({
         </div>
         {identity ? (
           <Space size={12}>
-            {groupWebId && <JoinGroupButton groupWebId={groupWebId} />}
+            {groupWebId && !restricted && <JoinGroupButton groupWebId={groupWebId} />}
             <UserMenu identity={identity} groupWebId={groupWebId} />
           </Space>
         ) : (
-          <Button onClick={() => navigate('/login')}>Se connecter</Button>
+          !restricted && <Button onClick={() => navigate('/login')}>{translate('app.common.login')}</Button>
         )}
       </AntdLayout.Header>
-      <div
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 10,
-          padding: '0 16px',
-          background: '#eeeeee',
-          borderBottom: '1px solid #e0e0e0'
-        }}
-      >
-        <TabsMenu />
-      </div>
-      <AntdLayout.Content>{children}</AntdLayout.Content>
+      {!restricted && (
+        <div
+          style={{
+            position: 'sticky',
+            top: 0,
+            zIndex: 10,
+            padding: '0 16px',
+            background: '#eeeeee',
+            borderBottom: '1px solid #e0e0e0'
+          }}
+        >
+          <TabsMenu />
+        </div>
+      )}
+      {!restricted && <PublicDataWarning groupWebId={groupWebId} />}
+      <AntdLayout.Content>{restricted ? children : <ListableContent>{children}</ListableContent>}</AntdLayout.Content>
     </AntdLayout>
   );
 };

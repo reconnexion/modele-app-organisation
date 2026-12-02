@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { useTranslate } from '@refinedev/core';
 import { resolveAuthAgent, type AuthSession } from '@activitypods/refine-providers';
 import { clientId } from 'virtual:app-manifest';
-import { Alert, Avatar, Button, Card, Form, Input, Space, Spin, Steps, Typography } from 'antd';
+import { Alert, Avatar, Button, Card, Checkbox, Form, Input, Space, Spin, Steps, Typography } from 'antd';
 import { authProvider, DEFAULT_POD_PROVIDER } from '../providers';
 import { ensureRegistration } from '../registration';
+import { locale, translate as t } from '../i18n';
 import manifest from '../../app-manifest.json';
 
 // The data space created on the Pod provider, until the app is registered on it
 const PENDING_STORAGE_KEY = 'configure.pendingStorage';
 
-const DEFAULT_DESCRIPTION = manifest.description.fr;
+const DEFAULT_DESCRIPTION = manifest.description[locale];
 
 interface AppInfo {
   name?: string;
@@ -28,15 +30,18 @@ const goToGroupSelection = async (session: AuthSession) => {
   // It goes directly to the group creation if the user manages no group
   const url = new URL('/groups/select', await getAuthorizeEndpoint(session));
   url.searchParams.set('redirect', `${window.location.origin}/configure`);
-  url.searchParams.set('id', 'mon-organisation');
-  url.searchParams.set('name', 'Mon organisation');
+  url.searchParams.set('id', t('app.configure.defaultGroupId'));
+  url.searchParams.set('name', t('app.configure.defaultGroupName'));
   url.searchParams.set('type', 'foaf:Organization');
   window.location.href = url.toString();
 };
 
 // The access needs of the app target the storage of the group
 // Without name, the backend returns the one of the group
-const prepareStorage = async (storageWebId: string, info?: { name: string; description: string | null }) => {
+const prepareStorage = async (
+  storageWebId: string,
+  info?: { name: string; description: string | null; requireLogin: boolean }
+) => {
   const response = await fetch('/api/configure/storage', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -49,11 +54,12 @@ const prepareStorage = async (storageWebId: string, info?: { name: string; descr
 const goToAuthorization = async (session: AuthSession, storageWebId: string) => {
   const url = new URL(await getAuthorizeEndpoint(session));
   url.searchParams.set('client_id', clientId);
-  url.searchParams.set('podOwner', storageWebId);
+  url.searchParams.set('podWebId', storageWebId);
   window.location.href = url.toString();
 };
 
 export const ConfigurePage = () => {
+  const translate = useTranslate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [podProviderUrl, setPodProviderUrl] = useState(DEFAULT_POD_PROVIDER);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -108,13 +114,14 @@ export const ConfigurePage = () => {
       .catch(e => setError(e.message));
   }, [session, pendingStorage, appInfo, searchParams]);
 
-  const authorize = (values: { name: string; description: string }) =>
+  const authorize = (values: { name: string; description: string; requireLogin: boolean }) =>
     run(async () => {
       const description = values.description?.trim();
       await prepareStorage(pendingStorage!, {
         name: values.name,
         // The manifest has translations of the default description
-        description: description && description !== DEFAULT_DESCRIPTION ? description : null
+        description: description && description !== DEFAULT_DESCRIPTION ? description : null,
+        requireLogin: values.requireLogin
       });
       await goToAuthorization(session!, pendingStorage!);
     });
@@ -128,12 +135,16 @@ export const ConfigurePage = () => {
 
   return (
     <div style={{ maxWidth: 640, margin: '64px auto', padding: '0 16px' }}>
-      <Card title="Configurer l'application">
+      <Card title={translate('app.configure.title')}>
         <Steps
           current={current}
           size="small"
           style={{ marginBottom: 24 }}
-          items={[{ title: 'Hébergeur' }, { title: 'Porte-données' }, { title: 'Autorisation' }]}
+          items={[
+            { title: translate('app.configure.podProvider') },
+            { title: translate('app.configure.storage') },
+            { title: translate('app.configure.authorization') }
+          ]}
         />
 
         {error && (
@@ -143,7 +154,7 @@ export const ConfigurePage = () => {
             style={{ marginBottom: 16 }}
             action={
               <Button size="small" onClick={startOver}>
-                Recommencer
+                {translate('app.configure.startOver')}
               </Button>
             }
           />
@@ -155,38 +166,34 @@ export const ConfigurePage = () => {
           </div>
         ) : current === 0 ? (
           <Space direction="vertical" style={{ width: '100%' }}>
-            <Typography.Paragraph>
-              Les données de cette application seront stockées dans un porte-données dont vous serez propriétaire, chez
-              un hébergeur. Choisissez l'hébergeur et connectez-vous avec votre compte, ou créez-en un.
-            </Typography.Paragraph>
+            <Typography.Paragraph>{translate('app.configure.podProviderIntro')}</Typography.Paragraph>
             <Input value={podProviderUrl} onChange={e => setPodProviderUrl(e.target.value)} />
             <Space>
               <Button
                 type="primary"
                 onClick={() => run(() => authProvider.login({ issuer: podProviderUrl, redirect: '/configure' }))}
               >
-                Se connecter
+                {translate('app.common.login')}
               </Button>
               <Button
                 onClick={() => run(() => authProvider.register!({ issuer: podProviderUrl, redirect: '/configure' }))}
               >
-                Créer un compte
+                {translate('app.configure.signup')}
               </Button>
             </Space>
           </Space>
         ) : current === 1 ? (
           <Space direction="vertical" style={{ width: '100%' }}>
             <Typography.Paragraph>
-              Connecté en tant que <Typography.Text code>{session!.webId}</Typography.Text>. Choisissez maintenant le
-              porte-données de l'application chez votre hébergeur : un porte-données collectif que vous gérez déjà, ou
-              un nouveau, dont vous serez le propriétaire.
+              {translate('app.configure.loggedInAs')} <Typography.Text code>{session!.webId}</Typography.Text>.{' '}
+              {translate('app.configure.storageIntro')}
             </Typography.Paragraph>
             <Space>
               <Button type="primary" onClick={() => run(() => goToGroupSelection(session!))}>
-                Choisir le porte-données
+                {translate('app.configure.chooseStorage')}
               </Button>
               <Button onClick={() => authProvider.logout({}).then(() => window.location.reload())}>
-                Changer de compte
+                {translate('app.configure.switchAccount')}
               </Button>
             </Space>
           </Space>
@@ -199,34 +206,37 @@ export const ConfigurePage = () => {
         ) : (
           <Form
             layout="vertical"
-            initialValues={{ name: appInfo.name, description: appInfo.description ?? DEFAULT_DESCRIPTION }}
+            initialValues={{
+              name: appInfo.name,
+              description: appInfo.description ?? DEFAULT_DESCRIPTION,
+              requireLogin: true
+            }}
             onFinish={authorize}
           >
             <Typography.Paragraph>
-              Donnez un nom à l'application, puis autorisez-la à accéder au porte-données{' '}
-              <Typography.Text code>{pendingStorage}</Typography.Text>.
+              {translate('app.configure.authorizationIntro')} <Typography.Text code>{pendingStorage}</Typography.Text>.
             </Typography.Paragraph>
-            <Form.Item name="name" label="Nom" rules={[{ required: true, whitespace: true }]}>
+            <Form.Item name="name" label={translate('app.common.name')} rules={[{ required: true, whitespace: true }]}>
               <Input />
             </Form.Item>
-            <Form.Item name="description" label="Description">
+            <Form.Item name="description" label={translate('app.common.description')}>
               <Input.TextArea autoSize={{ minRows: 2 }} />
             </Form.Item>
-            <Form.Item
-              label="Icône"
-              extra="Celle du porte-données, modifiable dans son profil public chez l'hébergeur."
-            >
+            <Form.Item label={translate('app.configure.icon')} extra={translate('app.configure.iconHelp')}>
               {appInfo.thumbnail ? (
                 <Avatar shape="square" size={64} src={appInfo.thumbnail} />
               ) : (
-                <Typography.Text type="secondary">Aucune</Typography.Text>
+                <Typography.Text type="secondary">{translate('app.configure.noIcon')}</Typography.Text>
               )}
+            </Form.Item>
+            <Form.Item name="requireLogin" valuePropName="checked" extra={translate('app.configure.requireLoginHelp')}>
+              <Checkbox>{translate('app.settings.requireLogin')}</Checkbox>
             </Form.Item>
             <Space>
               <Button type="primary" htmlType="submit">
-                Autoriser l'application
+                {translate('app.configure.authorize')}
               </Button>
-              <Button onClick={startOver}>Recommencer</Button>
+              <Button onClick={startOver}>{translate('app.configure.startOver')}</Button>
             </Space>
           </Form>
         )}

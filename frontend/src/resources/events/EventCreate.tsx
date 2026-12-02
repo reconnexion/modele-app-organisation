@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
 import { useForm } from '@refinedev/antd';
+import { useTranslate } from '@refinedev/core';
 import { useSearchParams } from 'react-router';
 import { CreateSide } from '../../layout/SidePanels';
 import EventForm from './EventForm';
 
 const EventCreate = () => {
+  const translate = useTranslate();
   const [searchParams] = useSearchParams();
   const startTime = searchParams.get('startTime') ?? undefined;
   const concerns = searchParams.get('concerns') ?? undefined;
@@ -16,7 +18,7 @@ const EventCreate = () => {
   }, [startTime, formProps.form]);
 
   return (
-    <CreateSide title="Nouvel événement" saveButtonProps={saveButtonProps}>
+    <CreateSide title={translate('app.events.create')} saveButtonProps={saveButtonProps}>
       <EventForm {...formProps} initialValues={{ startTime, 'pair:concerns': concerns }} />
     </CreateSide>
   );
