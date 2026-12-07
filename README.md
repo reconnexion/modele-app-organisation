@@ -15,14 +15,14 @@ The app depends on features which are not released yet: for now, it must be test
 
 ### With Docker
 
-The `docker-compose.yml` file runs the Pod provider from the `activitypods/backend:next` and `activitypods/frontend:next` images (`next` branch of ActivityPods, groups enabled), with Fuseki, Redis and Mailcatcher:
+The `docker-compose.yml` file runs the Pod provider from the `activitypods/backend:next` and `activitypods/frontend:next` images (`next` branch of ActivityPods, groups enabled), with Oxigraph, Redis and Mailcatcher:
 
 ```bash
 cd /MODELE_APP_ORGANISATION_REPO
 docker compose up -d
 ```
 
-The backend is available on http://localhost:3000 and the frontend on http://localhost:5000. The backend uses the host network, to reach the app on `localhost:4000` (Linux only). The data of the Pod provider is in `data/fuseki`, `data/redis`, `data/jwt` and `data/uploads`.
+The backend is available on http://localhost:3000 and the frontend on http://localhost:5000. The backend uses the host network, to reach the app on `localhost:4000` (Linux only). The data of the Pod provider is in `data/oxigraph`, `data/redis`, `data/jwt` and `data/uploads`.
 
 To switch to the latest version of the images:
 
@@ -59,7 +59,7 @@ yarn run build # Also publishes the packages on Yalc
 cd /ACTIVITYPODS_REPO
 git checkout next
 cd pod-provider
-make start # Fuseki, Redis, Mailcatcher...
+make start # Oxigraph, Redis, Mailcatcher...
 cd backend
 yarn install
 yarn run link-semapps-packages
