@@ -17,6 +17,14 @@ const ClientDocumentsService: ServiceSchema = {
   },
   dependencies: ['agent', 'configuration'],
   actions: {
+    // The types of data of the storage of the app, given in the manifest
+    async getStorageShapeTrees() {
+      const manifest = await readManifest(this.settings.manifestPath);
+      const needs = Object.entries(manifest.accessNeeds as Record<string, any>)
+        .filter(([key]) => key !== '@user')
+        .flatMap(([, group]) => [...(group.required ?? []), ...(group.optional ?? [])]);
+      return [...new Set(needs.filter(need => typeof need === 'object').map(need => need.shapeTreeUri))];
+    },
     async get(ctx) {
       const { path } = ctx.params;
       const { manifestPath, publicUrl } = this.settings;

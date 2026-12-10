@@ -4,7 +4,7 @@ import { CreateButton } from '@refinedev/antd';
 import type { Identity } from '@activitypods/refine-providers';
 import { useAccessControlRefresh, useGroupMembership } from '@activitypods/refine-hooks';
 import { JoinGroupButton, ShareButton } from '@activitypods/refine-antd';
-import { Alert, App, Avatar, Button, Dropdown, Empty, Grid, Layout as AntdLayout, Space, Tabs, Typography } from 'antd';
+import { App, Avatar, Button, Dropdown, Empty, Grid, Layout as AntdLayout, Space, Tabs, Typography } from 'antd';
 import { LogoutOutlined, SettingOutlined, UserDeleteOutlined, UserOutlined } from '@ant-design/icons';
 import { Navigate, useNavigate } from 'react-router';
 import { clientId } from 'virtual:app-manifest';
@@ -12,6 +12,7 @@ import { TABS_HEIGHT } from './SplitView';
 import SettingsModal from './SettingsModal';
 import { useAppStatusContext } from '../useAppStatus';
 import useListable from '../common/useListable';
+import { ProfileSuggestion } from '../resources/members';
 
 export const PRIMARY_COLOR = '#21b082';
 
@@ -78,16 +79,6 @@ const UserMenu = ({ identity, groupWebId }: { identity?: Identity; groupWebId?: 
   );
 };
 
-// Visitors who are not logged in would only see empty pages
-const PublicDataWarning = ({ groupWebId }: { groupWebId?: string }) => {
-  const translate = useTranslate();
-  const { status } = useAppStatusContext();
-  const { membership } = useGroupMembership(groupWebId);
-  const isAdmin = membership?.specialRights.some(right => ADMIN_RIGHTS.includes(right));
-  if (!isAdmin || status?.requireLogin !== false || status.publicData !== false) return null;
-  return <Alert banner type="warning" message={translate('app.layout.publicDataWarning')} />;
-};
-
 // One tab per resource, with the buttons acting on the current one
 const TabsMenu = () => {
   const translate = useTranslate();
@@ -115,7 +106,7 @@ const TabsMenu = () => {
             <ShareButton clientId={clientId} resource={resource.name}>
               {screens.sm && translate('app.layout.permissions')}
             </ShareButton>
-            <CreateButton resource={resource.name} hideText={!screens.sm} />
+            {resource.create && <CreateButton resource={resource.name} hideText={!screens.sm} />}
           </Space>
         )
       }
@@ -153,6 +144,7 @@ const Layout = ({
   const { data: identity } = useGetIdentity<Identity>();
   const translate = useTranslate();
   const navigate = useNavigate();
+  const { resource } = useResourceParams();
   useAccessControlRefresh();
 
   return (
@@ -200,7 +192,7 @@ const Layout = ({
           <TabsMenu />
         </div>
       )}
-      {!restricted && <PublicDataWarning groupWebId={groupWebId} />}
+      {!restricted && identity && resource?.name !== 'profiles' && <ProfileSuggestion />}
       <AntdLayout.Content>{restricted ? children : <ListableContent>{children}</ListableContent>}</AntdLayout.Content>
     </AntdLayout>
   );

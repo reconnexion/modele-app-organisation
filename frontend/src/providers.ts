@@ -31,6 +31,9 @@ const resources: ResourcesConfig = {
   tasks: organizationResource('pair/Task'),
   'task-statuses': organizationResource('pair/TaskStatus'),
   documents: organizationResource('pair/Document'),
+  // The profiles shared by the members, cached by the organization. Each member chooses theirs on their own Pod,
+  // never created by the app: the storage is the one whose access the "Permissions" button manages
+  profiles: organizationResource('as/Profile'),
   // WebIDs of the authors
   actors: {}
 };

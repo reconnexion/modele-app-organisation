@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslate } from '@refinedev/core';
-import { App, Checkbox, Form, Input, Modal } from 'antd';
+import { App, Form, Input, Modal } from 'antd';
 import { authProvider } from '../providers';
 import { useAppStatusContext } from '../useAppStatus';
 import { locale } from '../i18n';
@@ -8,7 +8,7 @@ import manifest from '../../app-manifest.json';
 
 const DEFAULT_DESCRIPTION = manifest.description[locale];
 
-type Settings = { name: string; description?: string; requireLogin: boolean };
+type Settings = { name: string; description?: string };
 
 // Settings of the app, kept by its backend, which checks that the user is an admin of the group
 const SettingsModal = ({ open, onClose }: { open: boolean; onClose: () => void }) => {
@@ -22,8 +22,7 @@ const SettingsModal = ({ open, onClose }: { open: boolean; onClose: () => void }
     if (open) {
       form.setFieldsValue({
         name: status?.name ?? manifest.name,
-        description: status?.description ?? DEFAULT_DESCRIPTION,
-        requireLogin: status?.requireLogin ?? true
+        description: status?.description ?? DEFAULT_DESCRIPTION
       });
     }
   }, [open, status, form]);
@@ -71,9 +70,6 @@ const SettingsModal = ({ open, onClose }: { open: boolean; onClose: () => void }
         </Form.Item>
         <Form.Item name="description" label={translate('app.common.description')}>
           <Input.TextArea autoSize={{ minRows: 2 }} />
-        </Form.Item>
-        <Form.Item name="requireLogin" valuePropName="checked" extra={translate('app.settings.requireLoginHelp')}>
-          <Checkbox>{translate('app.settings.requireLogin')}</Checkbox>
         </Form.Item>
       </Form>
     </Modal>

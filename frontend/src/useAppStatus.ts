@@ -6,9 +6,9 @@ export interface AppStatus {
   name?: string;
   description?: string;
   thumbnail?: string;
+  // Derived from the rights given on the storage
   requireLogin: boolean;
-  // Whether the circles can be read without being logged in, only known if no login is required
-  publicData?: boolean;
+  publicProfiles: boolean;
 }
 
 const fetchStatus = async (): Promise<AppStatus> => {

@@ -13,8 +13,6 @@ export interface AppInfo {
 
 export interface AppConfig extends AppInfo {
   podProviderUrl: string;
-  // Only members see the app, the others are asked to log in or join the group
-  requireLogin?: boolean;
   storageWebId: string;
   storageUri?: string;
   configuredAt: string;
@@ -24,7 +22,6 @@ export interface AppConfig extends AppInfo {
 interface PendingStorage extends AppInfo {
   storageWebId: string;
   storageUri: string;
-  requireLogin?: boolean;
 }
 
 const getName = (actor: any): string | undefined =>
@@ -38,7 +35,7 @@ const getIcon = (actor: any): string | undefined =>
 
 const cleanText = (value: unknown) => (typeof value === 'string' && value.trim()) || undefined;
 
-const CIRCLE_SHAPE_TREE = 'https://shapes.activitypods.org/shapetrees/hc/Circle';
+const PROFILE_SHAPE_TREE = 'https://shapes.activitypods.org/shapetrees/as/Profile';
 const ADMIN_RIGHTS = ['interop:ManageRoles', 'http://www.w3.org/ns/solid/interop#ManageRoles'];
 const PUBLIC_DATA_CACHE = 60_000;
 
@@ -77,21 +74,48 @@ const ConfigurationService: ServiceSchema = {
     async load() {
       this.config = (await this.readJson(this.configPath)) as AppConfig | null;
       this.pending = (await this.readJson(this.pendingPath)) as PendingStorage | null;
-      this.publicData = undefined;
+      this.publicAccess = undefined;
+      this.containerUris = new Map<string, string>();
     },
-    // Whether visitors who are not logged in can read the circles, which are given public access with the "Permissions" button
-    async isDataPublic(ctx): Promise<boolean | undefined> {
-      if (this.publicData && Date.now() - this.publicData.checkedAt < PUBLIC_DATA_CACHE) return this.publicData.value;
-      try {
-        this.circlesContainerUri ??= await this.getContainerUri(ctx, this.config!.storageWebId, CIRCLE_SHAPE_TREE);
-        if (!this.circlesContainerUri) return undefined;
-        const res = await fetch(this.circlesContainerUri, { headers: { Accept: 'application/ld+json' } });
-        this.publicData = { value: res.ok, checkedAt: Date.now() };
-        return res.ok;
-      } catch (e) {
-        this.logger.warn('Could not check if the data is public', e);
-        return undefined;
-      }
+    // The data given to everyone by the admins, when the app was registered or later with the "Permissions" buttons.
+    // The app is then open to visitors who are not logged in, and the members are asked to make their profile public.
+    async getPublicAccess(ctx): Promise<{ data: boolean; profiles: boolean }> {
+      if (!this.config) return { data: false, profiles: false };
+      if (this.publicAccess && Date.now() - this.publicAccess.checkedAt < PUBLIC_DATA_CACHE)
+        return this.publicAccess.value;
+      // A single check at a time
+      this.publicAccessCheck ??= this.checkPublicAccess(ctx).finally(() => {
+        this.publicAccessCheck = undefined;
+      });
+      return this.publicAccessCheck;
+    },
+    async checkPublicAccess(ctx): Promise<{ data: boolean; profiles: boolean }> {
+      // Replaced when the config is reloaded, which happens right after the configuration as the file is written
+      const containerUris: Map<string, string> = this.containerUris;
+      const shapeTrees: string[] = await ctx.call('client-documents.getStorageShapeTrees');
+      const readable = await Promise.all(
+        shapeTrees.map(async shapeTreeUri => {
+          try {
+            let containerUri = containerUris.get(shapeTreeUri);
+            if (!containerUri) {
+              containerUri = await this.getContainerUri(ctx, this.config!.storageWebId, shapeTreeUri);
+              if (!containerUri) return false;
+              containerUris.set(shapeTreeUri, containerUri);
+            }
+            const res = await fetch(containerUri, { headers: { Accept: 'application/ld+json' } });
+            return res.ok;
+          } catch (e) {
+            this.logger.warn(`Could not check if ${shapeTreeUri} is public`, e);
+            return false;
+          }
+        })
+      );
+      const value = {
+        data: readable.some(Boolean),
+        profiles: readable[shapeTrees.indexOf(PROFILE_SHAPE_TREE)] ?? false
+      };
+      if (containerUris === this.containerUris) this.publicAccess = { value, checkedAt: Date.now() };
+      return value;
     },
     // The token of the user is only sent to the Pod provider of the group, which checks it
     async checkAdmin(authorization?: string) {
@@ -115,35 +139,32 @@ const ConfigurationService: ServiceSchema = {
   },
   actions: {
     async status(ctx) {
+      const publicAccess = await this.getPublicAccess(ctx);
       return {
         configured: !!this.config,
         storageWebId: this.config?.storageWebId,
         name: this.config?.name,
         description: this.config?.description,
         thumbnail: this.config?.thumbnail,
-        requireLogin: this.config?.requireLogin ?? true,
-        // To warn the admins if visitors who are not logged in would see nothing
-        publicData: this.config?.requireLogin === false ? await this.isDataPublic(ctx) : undefined
+        // Without public data, only the members see the app, the others are asked to log in or join the group
+        requireLogin: !publicAccess.data,
+        publicProfiles: publicAccess.profiles
       };
     },
     // Only the admins of the group can change the settings
     async updateSettings(ctx) {
-      const { requireLogin, name, description } = ctx.params;
+      const { name, description } = ctx.params;
       if (!this.config) throw new Errors.MoleculerClientError('The application is not configured', 403, 'FORBIDDEN');
-      if (requireLogin !== undefined && typeof requireLogin !== 'boolean')
-        throw new Errors.MoleculerClientError('requireLogin must be a boolean', 400, 'BAD_REQUEST');
       if (name !== undefined && !cleanText(name))
         throw new Errors.MoleculerClientError('The name cannot be empty', 400, 'BAD_REQUEST');
       if (description !== undefined && description !== null && typeof description !== 'string')
         throw new Errors.MoleculerClientError('description must be a string or null', 400, 'BAD_REQUEST');
       await this.checkAdmin(ctx.meta.authorization);
 
-      if (requireLogin !== undefined) this.config.requireLogin = requireLogin;
       if (name !== undefined) this.config.name = cleanText(name);
       // A null description restores the one of the manifest
       if (description !== undefined) this.config.description = cleanText(description);
       await writeFile(this.configPath, JSON.stringify(this.config, null, 2));
-      this.publicData = undefined;
       return this.actions.status();
     },
     getAppInfo(): AppInfo {
@@ -177,9 +198,7 @@ const ConfigurationService: ServiceSchema = {
         name: cleanText(ctx.params.name) ?? previous.name ?? getName(storage),
         // A null description restores the one of the manifest
         description: 'description' in ctx.params ? cleanText(ctx.params.description) : previous.description,
-        thumbnail: getIcon(storage),
-        requireLogin:
-          typeof ctx.params.requireLogin === 'boolean' ? ctx.params.requireLogin : (previous.requireLogin ?? true)
+        thumbnail: getIcon(storage)
       };
       await writeFile(this.pendingPath, JSON.stringify(this.pending, null, 2));
       return this.actions.getAppInfo();
@@ -202,8 +221,7 @@ const ConfigurationService: ServiceSchema = {
         ...(this.pending?.storageWebId === storageWebId && {
           name: this.pending.name,
           description: this.pending.description,
-          thumbnail: this.pending.thumbnail,
-          requireLogin: this.pending.requireLogin
+          thumbnail: this.pending.thumbnail
         }),
         configuredAt: new Date().toISOString()
       };

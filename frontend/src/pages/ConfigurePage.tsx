@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import { useTranslate } from '@refinedev/core';
 import { resolveAuthAgent, type AuthSession } from '@activitypods/refine-providers';
 import { clientId } from 'virtual:app-manifest';
-import { Alert, Avatar, Button, Card, Checkbox, Form, Input, Space, Spin, Steps, Typography } from 'antd';
+import { Alert, Avatar, Button, Card, Form, Input, Space, Spin, Steps, Typography } from 'antd';
 import { authProvider, DEFAULT_POD_PROVIDER } from '../providers';
 import { ensureRegistration } from '../registration';
 import { locale, translate as t } from '../i18n';
@@ -38,10 +38,7 @@ const goToGroupSelection = async (session: AuthSession) => {
 
 // The access needs of the app target the storage of the group
 // Without name, the backend returns the one of the group
-const prepareStorage = async (
-  storageWebId: string,
-  info?: { name: string; description: string | null; requireLogin: boolean }
-) => {
+const prepareStorage = async (storageWebId: string, info?: { name: string; description: string | null }) => {
   const response = await fetch('/api/configure/storage', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -60,7 +57,7 @@ const goToAuthorization = async (session: AuthSession, storageWebId: string) => 
 
 export const ConfigurePage = () => {
   const translate = useTranslate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const [podProviderUrl, setPodProviderUrl] = useState(DEFAULT_POD_PROVIDER);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string>();
@@ -86,44 +83,39 @@ export const ConfigurePage = () => {
 
     if (group) {
       // Back from the group selection or creation page
+      handled.current = true;
       localStorage.setItem(PENDING_STORAGE_KEY, group);
       setPendingStorage(group);
-      setAppInfo(undefined);
-      setSearchParams({}, { replace: true });
-    } else if (searchParams.has('registered') && pendingStorage) {
-      // Back from the authorization page
-      handled.current = true;
       run(async () => {
-        const response = await fetch('/api/configure', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ storageWebId: pendingStorage })
-        });
-        if (!response.ok) throw new Error((await response.json()).message);
-        localStorage.removeItem(PENDING_STORAGE_KEY);
-        // The registration on the personal pod predates the storage, so its grants must be upgraded
-        if (await ensureRegistration()) window.location.href = '/';
+        await prepareStorage(group);
+        await goToAuthorization(session, group);
       });
+    } else if (searchParams.has('registered') && pendingStorage) {
+      // Back from the authorization page, where the rights on the storage were given
+      handled.current = true;
+      prepareStorage(pendingStorage)
+        .then(setAppInfo)
+        .catch(e => setError(e.message));
     }
-  }, [session, searchParams, setSearchParams, pendingStorage, run]);
+  }, [session, searchParams, pendingStorage, run]);
 
-  useEffect(() => {
-    if (!session || !pendingStorage || appInfo || searchParams.has('group') || searchParams.has('registered')) return;
-    prepareStorage(pendingStorage)
-      .then(setAppInfo)
-      .catch(e => setError(e.message));
-  }, [session, pendingStorage, appInfo, searchParams]);
-
-  const authorize = (values: { name: string; description: string; requireLogin: boolean }) =>
+  const finish = (values: { name: string; description: string }) =>
     run(async () => {
       const description = values.description?.trim();
       await prepareStorage(pendingStorage!, {
         name: values.name,
         // The manifest has translations of the default description
-        description: description && description !== DEFAULT_DESCRIPTION ? description : null,
-        requireLogin: values.requireLogin
+        description: description && description !== DEFAULT_DESCRIPTION ? description : null
       });
-      await goToAuthorization(session!, pendingStorage!);
+      const response = await fetch('/api/configure', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ storageWebId: pendingStorage })
+      });
+      if (!response.ok) throw new Error((await response.json()).message);
+      localStorage.removeItem(PENDING_STORAGE_KEY);
+      // The registration on the personal pod predates the storage, so its grants must be upgraded
+      if (await ensureRegistration()) window.location.href = '/';
     });
 
   const startOver = () => {
@@ -131,7 +123,7 @@ export const ConfigurePage = () => {
     window.location.href = '/configure';
   };
 
-  const current = !session ? 0 : pendingStorage ? 2 : 1;
+  const current = !session ? 0 : pendingStorage && searchParams.has('registered') ? 2 : 1;
 
   return (
     <div style={{ maxWidth: 640, margin: '64px auto', padding: '0 16px' }}>
@@ -143,7 +135,7 @@ export const ConfigurePage = () => {
           items={[
             { title: translate('app.configure.podProvider') },
             { title: translate('app.configure.storage') },
-            { title: translate('app.configure.authorization') }
+            { title: translate('app.configure.settings') }
           ]}
         />
 
@@ -208,14 +200,11 @@ export const ConfigurePage = () => {
             layout="vertical"
             initialValues={{
               name: appInfo.name,
-              description: appInfo.description ?? DEFAULT_DESCRIPTION,
-              requireLogin: true
+              description: appInfo.description ?? DEFAULT_DESCRIPTION
             }}
-            onFinish={authorize}
+            onFinish={finish}
           >
-            <Typography.Paragraph>
-              {translate('app.configure.authorizationIntro')} <Typography.Text code>{pendingStorage}</Typography.Text>.
-            </Typography.Paragraph>
+            <Typography.Paragraph>{translate('app.configure.settingsIntro')}</Typography.Paragraph>
             <Form.Item name="name" label={translate('app.common.name')} rules={[{ required: true, whitespace: true }]}>
               <Input />
             </Form.Item>
@@ -229,12 +218,9 @@ export const ConfigurePage = () => {
                 <Typography.Text type="secondary">{translate('app.configure.noIcon')}</Typography.Text>
               )}
             </Form.Item>
-            <Form.Item name="requireLogin" valuePropName="checked" extra={translate('app.configure.requireLoginHelp')}>
-              <Checkbox>{translate('app.settings.requireLogin')}</Checkbox>
-            </Form.Item>
             <Space>
               <Button type="primary" htmlType="submit">
-                {translate('app.configure.authorize')}
+                {translate('app.configure.finish')}
               </Button>
               <Button onClick={startOver}>{translate('app.configure.startOver')}</Button>
             </Space>

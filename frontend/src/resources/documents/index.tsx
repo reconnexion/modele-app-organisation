@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useForm } from '@refinedev/antd';
 import { useSearchParams } from 'react-router';
-import { useGetIdentity, useMany, useShow, useTranslate, type BaseRecord, type CrudFilters } from '@refinedev/core';
-import type { Identity } from '@activitypods/refine-providers';
+import { useMany, useShow, useTranslate, type BaseRecord, type CrudFilters } from '@refinedev/core';
 import { Avatar, Descriptions, Form, Input, Select, Space, type FormProps } from 'antd';
 import { UserOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
@@ -13,17 +12,14 @@ import { WebPageButton, WebPageInput } from '../../common/WebPage';
 import { CreateSide, EditSide, ShowSide } from '../../layout/SidePanels';
 import { CircleFilter, CircleTags, circleFilters, circleOptions, useCircleParam, useCircles } from '../circles/common';
 
-// Only the WebIDs are public, not the profiles: the name and avatar are only known for the logged-in user
 const useAuthors = (records: BaseRecord[]) => {
-  const { data: identity } = useGetIdentity<Identity>();
   const ids = [...new Set(records.map(record => record['dc:creator']).filter(Boolean))];
   const { result } = useMany({ resource: 'actors', ids, liveMode: 'off', queryOptions: { enabled: ids.length > 0 } });
 
   return (id?: string) => {
     if (!id) return undefined;
-    if (id === identity?.id) return { name: identity.name, avatar: identity.avatar };
     const actor = result.data?.find(actor => actor.id === id);
-    return { name: actor?.name ?? actor?.preferredUsername ?? id };
+    return { name: actor?.name ?? actor?.preferredUsername ?? id, avatar: actor?.icon?.url ?? actor?.icon };
   };
 };
 

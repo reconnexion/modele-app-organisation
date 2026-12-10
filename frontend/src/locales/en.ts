@@ -58,7 +58,8 @@ const en: typeof fr = {
       circles: 'Circles',
       events: 'Calendar',
       tasks: 'Projects',
-      documents: 'Documents'
+      documents: 'Documents',
+      members: 'Members'
     },
     common: {
       circle: 'Circle',
@@ -88,14 +89,7 @@ const en: typeof fr = {
       leaveGroupContent: 'You will no longer have access to the data reserved for its members.',
       leave: 'Leave',
       permissions: 'Permissions',
-      publicDataWarning:
-        'The app is open to everyone, but the circles are not public: visitors who are not logged in will see nothing. Make the data public with the "Permissions" button, or restrict the app to members in the settings.',
       noAccessibleData: 'You cannot access any data yet. Ask an admin of the organization to give you access.'
-    },
-    settings: {
-      requireLogin: 'Restrict the app to members',
-      requireLoginHelp:
-        'Other people will have to log in and join the organization. Otherwise, the app is open to everyone, but only the data made public with the "Permissions" button of each tab can be seen without being a member.'
     },
     access: {
       login: 'Log in to access the app.',
@@ -111,7 +105,7 @@ const en: typeof fr = {
       title: 'Configure the app',
       podProvider: 'Pod provider',
       storage: 'Collective Pod',
-      authorization: 'Authorization',
+      settings: 'Settings',
       startOver: 'Start over',
       podProviderIntro:
         'The data of this app will be stored in a collective Pod that you will own, on a Pod provider. Choose the Pod provider and log in with your account, or create one.',
@@ -123,13 +117,12 @@ const en: typeof fr = {
       switchAccount: 'Switch account',
       defaultGroupId: 'my-organization',
       defaultGroupName: 'My organization',
-      authorizationIntro: 'Give a name to the app, then authorize it to access the collective Pod',
+      settingsIntro:
+        'The app is registered on the collective Pod. Check its name and description, which the members will see.',
       icon: 'Icon',
       iconHelp: 'The one of the collective Pod, which can be changed in its public profile on the Pod provider.',
       noIcon: 'None',
-      requireLoginHelp:
-        'Other people will have to log in and join the organization. This can be changed later in the settings of the app.',
-      authorize: 'Authorize the app',
+      finish: 'Finish',
       notConfigured: 'This app is not configured yet'
     },
     circles: {
@@ -172,6 +165,18 @@ const en: typeof fr = {
     documents: {
       create: 'New document',
       edit: 'Edit the document'
+    },
+    members: {
+      noMember: 'No member has shared a profile yet',
+      suggestion: 'Appear in the list of members',
+      suggestionPublic: 'Appear in the list of members, visible by everyone',
+      suggestionHelp: 'Choose the profile to share, or create one for this organization.',
+      chooseProfile: 'Choose a profile',
+      later: 'Later',
+      sharedProfile: 'You appear with the profile "{{label}}"',
+      changeProfile: 'Change',
+      note: 'About',
+      webId: 'Identifier'
     }
   }
 };

@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Outlet, Navigate, useLocation } from 'react-router';
 import { useEffect, useMemo } from 'react';
 import { App as AntdApp, ConfigProvider, Result, Spin } from 'antd';
-import Icon, { CalendarOutlined, CheckSquareOutlined, FileTextOutlined } from '@ant-design/icons';
+import Icon, { CalendarOutlined, CheckSquareOutlined, FileTextOutlined, TeamOutlined } from '@ant-design/icons';
 
 import '@ant-design/v5-patch-for-react-19';
 import '@refinedev/antd/dist/reset.css';
@@ -27,6 +27,7 @@ import EventShow from './resources/events/EventShow';
 import { CircleCreate, CircleEdit, CircleList, CircleShow } from './resources/circles';
 import { DocumentCreate, DocumentEdit, DocumentList, DocumentShow } from './resources/documents';
 import { TaskCreate, TaskEdit, TaskList, TaskShow } from './resources/tasks';
+import { MemberList, MemberShow } from './resources/members';
 import manifest from '../app-manifest.json';
 
 const CircleIcon = () => (
@@ -122,6 +123,9 @@ const AppRoutes = ({ status }: { status: AppStatus }) => (
             create: <DocumentCreate />,
             edit: <DocumentEdit />
           })}
+          <Route path="/profiles" element={<SplitView list={<MemberList />} />}>
+            <Route path="show/:id" element={<MemberShow />} />
+          </Route>
           <Route
             path="*"
             element={
@@ -192,6 +196,12 @@ const App = () => {
                   {
                     ...crudRoutes('circles'),
                     meta: { label: translate('app.resources.circles'), icon: <CircleIcon />, canDelete: true }
+                  },
+                  {
+                    name: 'profiles',
+                    list: '/profiles',
+                    show: '/profiles/show/:id',
+                    meta: { label: translate('app.resources.members'), icon: <TeamOutlined /> }
                   },
                   {
                     ...crudRoutes('events'),

@@ -56,7 +56,8 @@ const fr = {
       circles: 'Cercles',
       events: 'Agenda',
       tasks: 'Projets',
-      documents: 'Documents'
+      documents: 'Documents',
+      members: 'Membres'
     },
     common: {
       circle: 'Cercle',
@@ -86,15 +87,8 @@ const fr = {
       leaveGroupContent: "Vous n'aurez plus accès aux données réservées à ses membres.",
       leave: 'Quitter',
       permissions: 'Permissions',
-      publicDataWarning:
-        "L'application est ouverte à tous, mais les cercles ne sont pas publics : les visiteurs non connectés ne verront rien. Rendez les données publiques avec le bouton « Permissions », ou réservez l'application aux membres dans les paramètres.",
       noAccessibleData:
         "Aucune donnée ne vous est encore accessible. Demandez à un admin de l'organisation de vous en donner l'accès."
-    },
-    settings: {
-      requireLogin: "Réserver l'application aux membres",
-      requireLoginHelp:
-        "Les autres personnes devront se connecter et rejoindre l'organisation. Sinon, l'application est ouverte à tous, mais seules les données rendues publiques avec le bouton « Permissions » de chaque onglet sont visibles sans être membre."
     },
     access: {
       login: "Connectez-vous pour accéder à l'application.",
@@ -111,7 +105,7 @@ const fr = {
       title: "Configurer l'application",
       podProvider: 'Hébergeur',
       storage: 'Porte-données',
-      authorization: 'Autorisation',
+      settings: 'Paramètres',
       startOver: 'Recommencer',
       podProviderIntro:
         "Les données de cette application seront stockées dans un porte-données dont vous serez propriétaire, chez un hébergeur. Choisissez l'hébergeur et connectez-vous avec votre compte, ou créez-en un.",
@@ -123,13 +117,12 @@ const fr = {
       switchAccount: 'Changer de compte',
       defaultGroupId: 'mon-organisation',
       defaultGroupName: 'Mon organisation',
-      authorizationIntro: "Donnez un nom à l'application, puis autorisez-la à accéder au porte-données",
+      settingsIntro:
+        "L'application est enregistrée sur le porte-données. Vérifiez son nom et sa description, que les membres verront.",
       icon: 'Icône',
       iconHelp: "Celle du porte-données, modifiable dans son profil public chez l'hébergeur.",
       noIcon: 'Aucune',
-      requireLoginHelp:
-        "Les autres personnes devront se connecter et rejoindre l'organisation. Modifiable ensuite dans les paramètres de l'application.",
-      authorize: "Autoriser l'application",
+      finish: 'Terminer',
       notConfigured: "Cette application n'est pas encore configurée"
     },
     circles: {
@@ -172,6 +165,18 @@ const fr = {
     documents: {
       create: 'Nouveau document',
       edit: 'Modifier le document'
+    },
+    members: {
+      noMember: "Aucun membre n'a encore partagé de profil",
+      suggestion: 'Apparaissez dans la liste des membres',
+      suggestionPublic: 'Apparaissez dans la liste des membres, visible par tous',
+      suggestionHelp: 'Choisissez le profil à partager, ou créez-en un pour cette organisation.',
+      chooseProfile: 'Choisir un profil',
+      later: 'Plus tard',
+      sharedProfile: 'Vous apparaissez avec le profil « {{label}} »',
+      changeProfile: 'Changer',
+      note: 'Présentation',
+      webId: 'Identifiant'
     }
   }
 };

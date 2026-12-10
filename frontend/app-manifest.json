@@ -9,11 +9,15 @@
   "accessNeeds": {
     "@user": {
       "required": [
+        "apods:PostOutbox"
+      ],
+      "optional": [
         {
           "shapeTreeUri": "https://shapes.activitypods.org/shapetrees/as/Profile",
-          "accessMode": ["acl:Read"]
-        },
-        "apods:PostOutbox"
+          "accessMode": ["acl:Read"],
+          "singleInstance": true,
+          "shareWith": ["organization"]
+        }
       ]
     },
     "organization": {
@@ -37,6 +41,10 @@
         {
           "shapeTreeUri": "https://shapes.activitypods.org/shapetrees/pair/Document",
           "accessMode": ["acl:Read", "acl:Write"]
+        },
+        {
+          "shapeTreeUri": "https://shapes.activitypods.org/shapetrees/as/Profile",
+          "accessMode": ["acl:Read"]
         },
         "apods:ReadInbox",
         "apods:ReadOutbox",
