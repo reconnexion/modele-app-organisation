@@ -11,6 +11,7 @@ import { WebPageButton, WebPageInput } from '../../common/WebPage';
 import { CreateSide, EditSide, ShowSide } from '../../layout/SidePanels';
 import { CircleFilter, CircleTags, circleFilters, circleOptions, useCircleParam, useCircles } from '../circles/common';
 import { StatusTag, useTaskStatuses } from './statuses';
+import { MemberSelect, MemberTags } from '../members/common';
 
 const DueDate = ({ value }: { value?: string }) =>
   value ? (
@@ -25,11 +26,13 @@ export const TaskList = () => {
   const { statuses } = useTaskStatuses();
   const [circleId, setCircleId] = useCircleParam();
   const [statusId, setStatusId] = useState<string>();
+  const [assigneeId, setAssigneeId] = useState<string>();
 
   // Applied in memory by the data provider until LDP containers can filter
   const filters: CrudFilters = [
     ...circleFilters(circles, 'pair:documents', circleId),
-    ...(statusId ? [{ field: 'pair:hasStatus', operator: 'eq' as const, value: statusId }] : [])
+    ...(statusId ? [{ field: 'pair:hasStatus', operator: 'eq' as const, value: statusId }] : []),
+    ...(assigneeId ? [{ field: 'pair:assignedTo', operator: 'eq' as const, value: assigneeId }] : [])
   ];
 
   return (
@@ -44,6 +47,12 @@ export const TaskList = () => {
           placeholder={translate('app.tasks.allStatuses')}
           style={{ width: 180 }}
         />
+        <MemberSelect
+          value={assigneeId}
+          onChange={value => setAssigneeId(value as string | undefined)}
+          placeholder={translate('app.tasks.allAssignees')}
+          style={{ width: 200 }}
+        />
       </Space>
       <SimpleList
         filters={filters}
@@ -53,6 +62,11 @@ export const TaskList = () => {
             title: translate('app.common.circle'),
             dataIndex: 'pair:documents',
             render: id => circles.find(circle => circle.id === id)?.['pair:label']
+          },
+          {
+            title: translate('app.tasks.assignedTo'),
+            dataIndex: 'pair:assignedTo',
+            render: webIds => <MemberTags webIds={webIds} />
           },
           {
             title: translate('app.tasks.status'),
@@ -91,6 +105,11 @@ export const TaskShow = () => {
             <StatusTag statuses={statuses} id={record['pair:hasStatus']} />
           </Descriptions.Item>
         )}
+        {record?.['pair:assignedTo'] && (
+          <Descriptions.Item label={translate('app.tasks.assignedTo')}>
+            <MemberTags webIds={record?.['pair:assignedTo']} />
+          </Descriptions.Item>
+        )}
         {circle && (
           <Descriptions.Item label={translate('app.common.circle')}>
             <CircleTags circles={[circle]} />
@@ -123,14 +142,11 @@ const TaskForm = (formProps: FormProps) => {
       <Form.Item label={translate('app.common.description')} name="pair:description">
         <MarkdownInput rows={10} />
       </Form.Item>
-      <Form.Item label={translate('app.common.circle')} name="pair:documents">
-        <Select
-          allowClear
-          showSearch
-          optionFilterProp="label"
-          options={circleOptions(circles)}
-          placeholder={translate('app.common.noCircle')}
-        />
+      <Form.Item label={translate('app.common.circle')} name="pair:documents" rules={[{ required: true }]}>
+        <Select showSearch optionFilterProp="label" options={circleOptions(circles)} />
+      </Form.Item>
+      <Form.Item label={translate('app.tasks.assignedTo')} name="pair:assignedTo">
+        <MemberSelect />
       </Form.Item>
       <Form.Item label={translate('app.tasks.status')} name="pair:hasStatus">
         <Radio.Group

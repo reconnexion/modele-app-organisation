@@ -1,0 +1,13 @@
+.sections .ant-descriptions-row:not(:first-child) > th {
+  border-top: 1px solid #ebebeb;
+  padding-top: 16px;
+}
+
+.sections .ant-descriptions-item-label {
+  color: rgba(0, 0, 0, 0.88);
+  font-weight: 600;
+}
+
+.sections th.ant-descriptions-item {
+  padding-bottom: 4px;
+}

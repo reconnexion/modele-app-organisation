@@ -1,12 +1,12 @@
 import { useEffect, useMemo } from 'react';
-import { CreateButton, useForm } from '@refinedev/antd';
+import { useForm } from '@refinedev/antd';
 import { useCan, useNavigation, useResourceParams, useShow, useTranslate } from '@refinedev/core';
-import { Descriptions, Empty, Grid, Space, Spin } from 'antd';
-import { CheckSquareOutlined, FileTextOutlined } from '@ant-design/icons';
+import { Empty, Grid, Spin } from 'antd';
 import dayjs from 'dayjs';
 import { useSearchParams } from 'react-router';
 import { arrayOf } from '@activitypods/refine-providers';
 import MarkdownField from '../../common/MarkdownField';
+import Sections, { SectionTitle } from '../../common/Sections';
 import { CreateSide, EditSide, ShowSide } from '../../layout/SidePanels';
 import CircleForm from './CircleForm';
 import CirclePacking, { type Circle } from './CirclePacking';
@@ -14,7 +14,8 @@ import { CircleTags, useCircles } from './common';
 import UpcomingMeetings from '../events/UpcomingMeetings';
 import { StatusTag, useTaskStatuses } from '../tasks/statuses';
 import Channels from './Channels';
-import CircleItems from './CircleItems';
+import { MemberTags } from '../members/common';
+import CircleItems, { AddButton, CircleItemsActions } from './CircleItems';
 
 export const CircleList = () => {
   const translate = useTranslate();
@@ -66,70 +67,99 @@ export const CircleShow = () => {
 
   return (
     <ShowSide isLoading={query.isLoading} title={record?.['pair:label']}>
-      <Descriptions column={1} layout="vertical" colon={false}>
+      <Sections>
+        {record?.['hc:leadBy'] && (
+          <Sections.Item label={translate('app.circles.leadBy')}>
+            <MemberTags webIds={record['hc:leadBy']} />
+          </Sections.Item>
+        )}
+        {arrayOf(record?.['pair:affiliates']).length > 0 && (
+          <Sections.Item label={translate('app.circles.affiliates')}>
+            <MemberTags webIds={record?.['pair:affiliates']} />
+          </Sections.Item>
+        )}
         {record?.['hc:purpose'] && (
-          <Descriptions.Item label={translate('app.circles.purpose')}>
+          <Sections.Item label={translate('app.circles.purpose')}>
             <MarkdownField value={record['hc:purpose']} />
-          </Descriptions.Item>
+          </Sections.Item>
         )}
         {record?.['hc:accountabilities'] && (
-          <Descriptions.Item label={translate('app.circles.accountabilities')}>
+          <Sections.Item label={translate('app.circles.accountabilities')}>
             <MarkdownField value={record['hc:accountabilities']} />
-          </Descriptions.Item>
+          </Sections.Item>
         )}
         {record?.['hc:domain'] && (
-          <Descriptions.Item label={translate('app.circles.domain')}>{record['hc:domain']}</Descriptions.Item>
+          <Sections.Item label={translate('app.circles.domain')}>{record['hc:domain']}</Sections.Item>
         )}
         {homePages.length > 0 && (
-          <Descriptions.Item label={translate('app.circles.channels')}>
+          <Sections.Item label={translate('app.circles.channels')}>
             <Channels urls={homePages} />
-          </Descriptions.Item>
+          </Sections.Item>
         )}
         {parent && (
-          <Descriptions.Item label={translate('app.circles.partOf')}>
+          <Sections.Item label={translate('app.circles.partOf')}>
             <CircleTags circles={[parent]} />
-          </Descriptions.Item>
+          </Sections.Item>
         )}
         {record && (subCircles.length > 0 || canCreate?.can) && (
-          <Descriptions.Item label={translate('app.circles.subCircles')}>
-            <Space wrap>
-              <CircleTags circles={subCircles} />
-              <CreateButton resource="circles" size="small" meta={{ query: { partOf: record.id } }}>
-                {translate('app.circles.addSubCircle')}
-              </CreateButton>
-            </Space>
-          </Descriptions.Item>
+          <Sections.Item
+            label={
+              <SectionTitle
+                title={translate('app.circles.subCircles')}
+                extra={<AddButton resource="circles" meta={{ query: { partOf: record.id } }} />}
+              />
+            }
+          >
+            <CircleTags circles={subCircles} />
+          </Sections.Item>
         )}
         {record && canListEvents?.can && (
-          <Descriptions.Item label={translate('app.circles.upcomingMeetings')}>
+          <Sections.Item
+            label={
+              <SectionTitle
+                title={translate('app.circles.upcomingMeetings')}
+                extra={<CircleItemsActions resource="events" circleId={record.id} field="concerns" />}
+              />
+            }
+          >
             <UpcomingMeetings circleId={record.id} />
-          </Descriptions.Item>
+          </Sections.Item>
         )}
         {record && canListTasks?.can && (
-          <Descriptions.Item label={translate('app.circles.projects')}>
+          <Sections.Item
+            label={
+              <SectionTitle
+                title={translate('app.circles.projects')}
+                extra={<CircleItemsActions resource="tasks" circleId={record.id} />}
+              />
+            }
+          >
             <CircleItems
               resource="tasks"
               circleId={record.id}
-              icon={<CheckSquareOutlined />}
-              description={task => <StatusTag statuses={statuses} id={task['pair:hasStatus']} />}
+              after={task => <StatusTag statuses={statuses} id={task['pair:hasStatus']} />}
               emptyText={translate('app.circles.noProject')}
-              createLabel={translate('app.tasks.create')}
             />
-          </Descriptions.Item>
+          </Sections.Item>
         )}
         {record && canListDocuments?.can && (
-          <Descriptions.Item label={translate('app.circles.documents')}>
+          <Sections.Item
+            label={
+              <SectionTitle
+                title={translate('app.circles.documents')}
+                extra={<CircleItemsActions resource="documents" circleId={record.id} />}
+              />
+            }
+          >
             <CircleItems
               resource="documents"
               circleId={record.id}
-              icon={<FileTextOutlined />}
-              description={document => document['dc:created'] && dayjs(document['dc:created']).format('L')}
+              after={document => document['dc:created'] && dayjs(document['dc:created']).format('L')}
               emptyText={translate('app.circles.noDocument')}
-              createLabel={translate('app.documents.create')}
             />
-          </Descriptions.Item>
+          </Sections.Item>
         )}
-      </Descriptions>
+      </Sections>
     </ShowSide>
   );
 };

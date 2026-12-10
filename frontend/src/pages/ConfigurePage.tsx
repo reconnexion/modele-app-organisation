@@ -6,7 +6,7 @@ import { clientId } from 'virtual:app-manifest';
 import { Alert, Avatar, Button, Card, Form, Input, Space, Spin, Steps, Typography } from 'antd';
 import { authProvider, DEFAULT_POD_PROVIDER } from '../providers';
 import { ensureRegistration } from '../registration';
-import { locale, translate as t } from '../i18n';
+import { locale } from '../i18n';
 import manifest from '../../app-manifest.json';
 
 // The data space created on the Pod provider, until the app is registered on it
@@ -30,8 +30,6 @@ const goToGroupSelection = async (session: AuthSession) => {
   // It goes directly to the group creation if the user manages no group
   const url = new URL('/groups/select', await getAuthorizeEndpoint(session));
   url.searchParams.set('redirect', `${window.location.origin}/configure`);
-  url.searchParams.set('id', t('app.configure.defaultGroupId'));
-  url.searchParams.set('name', t('app.configure.defaultGroupName'));
   url.searchParams.set('type', 'foaf:Organization');
   window.location.href = url.toString();
 };
@@ -90,6 +88,9 @@ export const ConfigurePage = () => {
         await prepareStorage(group);
         await goToAuthorization(session, group);
       });
+    } else if (searchParams.has('rejected')) {
+      handled.current = true;
+      setError(translate('app.configure.rejected'));
     } else if (searchParams.has('registered') && pendingStorage) {
       // Back from the authorization page, where the rights on the storage were given
       handled.current = true;
@@ -97,7 +98,7 @@ export const ConfigurePage = () => {
         .then(setAppInfo)
         .catch(e => setError(e.message));
     }
-  }, [session, searchParams, pendingStorage, run]);
+  }, [session, searchParams, pendingStorage, run, translate]);
 
   const finish = (values: { name: string; description: string }) =>
     run(async () => {

@@ -13,6 +13,7 @@ import SettingsModal from './SettingsModal';
 import { useAppStatusContext } from '../useAppStatus';
 import useListable from '../common/useListable';
 import { ProfileSuggestion } from '../resources/members';
+import { getPhoto, getProfileName, useMembers } from '../resources/members/common';
 
 export const PRIMARY_COLOR = '#21b082';
 
@@ -25,6 +26,11 @@ const UserMenu = ({ identity, groupWebId }: { identity?: Identity; groupWebId?: 
   const { status, leave, membership } = useGroupMembership(groupWebId);
   const isAdmin = membership?.specialRights.some(right => ADMIN_RIGHTS.includes(right));
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // The profile shared with the organization, rather than the one of the WebID
+  const { byWebId } = useMembers();
+  const profile = identity && byWebId.get(identity.id);
+  const name = getProfileName(profile) ?? identity?.name;
+  const avatar = getPhoto(profile) ?? identity?.avatar;
 
   const confirmLeave = () =>
     modal.confirm({
@@ -43,7 +49,7 @@ const UserMenu = ({ identity, groupWebId }: { identity?: Identity; groupWebId?: 
         trigger={['click']}
         menu={{
           items: [
-            { key: 'name', label: identity?.name, disabled: true },
+            { key: 'name', label: name, disabled: true },
             { type: 'divider' },
             ...(isAdmin
               ? [
@@ -70,8 +76,8 @@ const UserMenu = ({ identity, groupWebId }: { identity?: Identity; groupWebId?: 
         }}
       >
         <Avatar
-          src={identity?.avatar}
-          icon={!identity?.avatar && <UserOutlined />}
+          src={avatar}
+          icon={!avatar && <UserOutlined />}
           style={{ cursor: 'pointer', border: '2px solid rgba(255,255,255,0.8)' }}
         />
       </Dropdown>
@@ -146,9 +152,17 @@ const Layout = ({
   const navigate = useNavigate();
   const { resource } = useResourceParams();
   useAccessControlRefresh();
+  // On large screens, the list and the panel scroll on their own, so that the panel always fits the screen
+  const fitScreen = !restricted && Grid.useBreakpoint().md;
 
   return (
-    <AntdLayout style={{ minHeight: '100dvh', background: '#fff' }}>
+    <AntdLayout
+      style={
+        fitScreen
+          ? { height: '100dvh', overflow: 'hidden', background: '#fff' }
+          : { minHeight: '100dvh', background: '#fff' }
+      }
+    >
       <AntdLayout.Header
         style={{
           display: 'flex',
@@ -193,7 +207,20 @@ const Layout = ({
         </div>
       )}
       {!restricted && identity && resource?.name !== 'profiles' && <ProfileSuggestion />}
-      <AntdLayout.Content>{restricted ? children : <ListableContent>{children}</ListableContent>}</AntdLayout.Content>
+      <AntdLayout.Content
+        style={
+          restricted
+            ? undefined
+            : {
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                ...(fitScreen && { minHeight: 0, overflowY: 'auto' })
+              }
+        }
+      >
+        {restricted ? children : <ListableContent>{children}</ListableContent>}
+      </AntdLayout.Content>
     </AntdLayout>
   );
 };

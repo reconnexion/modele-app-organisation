@@ -1,29 +1,32 @@
-import { useState } from 'react';
-import { useGetIdentity, useList, useNavigation, useOne, useResourceParams, useShow, useTranslate } from '@refinedev/core';
-import type { Identity } from '@activitypods/refine-providers';
+import { useEffect, useState } from 'react';
+import { useCan, useList, useNavigation, useOne, useResourceParams, useShow, useTranslate } from '@refinedev/core';
+import { arrayOf } from '@activitypods/refine-providers';
 import { useAccessNeed, useGroupMembership } from '@activitypods/refine-hooks';
-import { Alert, Avatar, Button, Descriptions, Empty, List, Space, Typography } from 'antd';
-import { UserOutlined } from '@ant-design/icons';
+import { Alert, Button, Empty, List, Space, Table, Typography } from 'antd';
+import { Link } from 'react-router';
+import Sections from '../../common/Sections';
+import { CompactItem } from '../circles/CircleItems';
 import { ShowSide } from '../../layout/SidePanels';
 import { useAppStatusContext } from '../../useAppStatus';
+import { CircleTags, useCircles } from '../circles/common';
+import { StatusTag, useTaskStatuses } from '../tasks/statuses';
+import { getProfileName, getWebId, ProfileAvatar, useMembers } from './common';
 
-type Profile = Record<string, any>;
+export { getProfileName, ProfileAvatar } from './common';
 
-export const getProfileName = (profile?: Profile) =>
-  profile?.['vcard:fn'] ||
-  [profile?.['vcard:given-name'], profile?.['vcard:family-name']].filter(Boolean).join(' ') ||
-  undefined;
+const dismissedKey = (groupWebId?: string, suffix = '') => `members.suggestionDismissed${suffix}|${groupWebId}`;
 
-const getPhoto = (profile?: Profile): string | undefined => {
-  const photo = profile?.['vcard:photo'];
-  return typeof photo === 'string' ? photo : photo?.id;
+// Whether visitors who are not logged in can read the resource
+const useIsPublic = (uri?: string) => {
+  const [isPublic, setIsPublic] = useState<boolean>();
+  useEffect(() => {
+    if (!uri) return;
+    fetch(uri, { credentials: 'omit', headers: { Accept: 'application/ld+json' } })
+      .then(res => setIsPublic(res.ok))
+      .catch(() => setIsPublic(undefined));
+  }, [uri]);
+  return isPublic;
 };
-
-export const ProfileAvatar = ({ profile, size }: { profile?: Profile; size?: number | 'small' }) => (
-  <Avatar size={size} src={getPhoto(profile)} icon={!getPhoto(profile) && <UserOutlined />} />
-);
-
-const dismissedKey = (groupWebId?: string) => `members.suggestionDismissed|${groupWebId}`;
 
 /**
  * Suggests to the members who haven't shared a profile yet to choose one, or shows the one they shared.
@@ -40,18 +43,33 @@ export const ProfileSuggestion = ({ inList }: { inList?: boolean }) => {
     liveMode: 'off',
     queryOptions: { enabled: isGranted }
   });
-  const [dismissed, setDismissed] = useState(() => !!localStorage.getItem(dismissedKey(groupWebId)));
+  // The authorization agent makes the profile as public as the profiles of the organization
+  const isPublic = !!status?.publicProfiles;
+  const profileIsPublic = useIsPublic(isGranted && isPublic ? profile?.id?.toString() : undefined);
+  // The profiles were made public after the member shared theirs
+  const mustBecomePublic = isGranted && isPublic && profileIsPublic === false;
+  const suffix = mustBecomePublic ? '-public' : '';
+  const [dismissed, setDismissed] = useState<string[]>(() =>
+    ['', '-public'].filter(s => localStorage.getItem(dismissedKey(groupWebId, s)))
+  );
 
   if (membership !== 'member' || isLoading || !accessNeed) return null;
 
-  if (isGranted) {
+  if (isGranted && !mustBecomePublic) {
     if (!inList) return null;
     return (
       <Space style={{ marginBottom: 16 }}>
         <Typography.Text type="secondary">
           {translate('app.members.sharedProfile', { label: profile?.['skos:prefLabel'] ?? getProfileName(profile) })}
         </Typography.Text>
-        <Button size="small" onClick={requestAccess}>
+        <Button
+          size="small"
+          onClick={() => {
+            // Back to the list, as the page of the previous profile won't exist anymore
+            window.history.replaceState(null, '', '/profiles');
+            requestAccess();
+          }}
+        >
           {translate('app.members.changeProfile')}
         </Button>
       </Space>
@@ -59,28 +77,34 @@ export const ProfileSuggestion = ({ inList }: { inList?: boolean }) => {
   }
 
   // Shown on every tab until dismissed, and always in the list of members
-  if (dismissed && !inList) return null;
-  // The authorization agent makes the profile as public as the profiles of the group
-  const isPublic = !!status?.publicProfiles;
+  if (dismissed.includes(suffix) && !inList) return null;
   return (
     <Alert
       type="info"
       showIcon
       banner={!inList}
       style={inList ? { marginBottom: 16 } : undefined}
-      message={translate(isPublic ? 'app.members.suggestionPublic' : 'app.members.suggestion')}
-      description={inList ? translate('app.members.suggestionHelp') : undefined}
+      message={translate(
+        mustBecomePublic
+          ? 'app.members.suggestionMakePublic'
+          : isPublic
+            ? 'app.members.suggestionPublic'
+            : 'app.members.suggestion'
+      )}
+      description={
+        inList ? translate(mustBecomePublic ? 'app.members.makePublicHelp' : 'app.members.suggestionHelp') : undefined
+      }
       action={
         <Space>
           <Button type="primary" size="small" onClick={requestAccess}>
-            {translate('app.members.chooseProfile')}
+            {translate(mustBecomePublic ? 'app.members.makePublic' : 'app.members.chooseProfile')}
           </Button>
           {!inList && (
             <Button
               size="small"
               onClick={() => {
-                localStorage.setItem(dismissedKey(groupWebId), '1');
-                setDismissed(true);
+                localStorage.setItem(dismissedKey(groupWebId, suffix), '1');
+                setDismissed(current => [...current, suffix]);
               }}
             >
               {translate('app.members.later')}
@@ -96,68 +120,105 @@ export const MemberList = () => {
   const translate = useTranslate();
   const { show } = useNavigation();
   const { id } = useResourceParams();
-  const { result, query } = useList({ resource: 'profiles', pagination: { mode: 'off' } });
-  const profiles = [...result.data].sort((a, b) =>
-    (getProfileName(a) ?? '').localeCompare(getProfileName(b) ?? '', undefined, { sensitivity: 'base' })
-  );
+  const { members, isLoading } = useMembers();
 
   return (
     <>
       <ProfileSuggestion inList />
-      <List
-        loading={query.isLoading}
-        dataSource={profiles}
+      <Table
+        loading={isLoading}
+        dataSource={members}
+        rowKey="id"
+        size="middle"
         locale={{ emptyText: <Empty description={translate('app.members.noMember')} /> }}
-        renderItem={profile => (
-          <List.Item
-            onClick={() => show('profiles', profile.id!)}
-            style={{
-              cursor: 'pointer',
-              paddingInline: 12,
-              background: profile.id === id ? '#e6f7f1' : undefined
-            }}
-          >
-            <List.Item.Meta
-              avatar={<ProfileAvatar profile={profile} />}
-              title={getProfileName(profile)}
-              description={
-                profile['vcard:note'] && (
-                  <Typography.Paragraph ellipsis={{ rows: 2 }} type="secondary" style={{ marginBottom: 0 }}>
-                    {profile['vcard:note']}
-                  </Typography.Paragraph>
-                )
-              }
-            />
-          </List.Item>
-        )}
+        onRow={profile => ({
+          onClick: () => show('profiles', profile.id!),
+          style: { cursor: 'pointer', background: profile.id === id ? '#e6f7f1' : undefined }
+        })}
+        columns={[
+          {
+            title: translate('app.common.name'),
+            key: 'name',
+            render: (_, profile) => (
+              <Space>
+                <ProfileAvatar profile={profile} size="small" />
+                {getProfileName(profile)}
+              </Space>
+            )
+          },
+          {
+            title: translate('app.members.note'),
+            dataIndex: 'vcard:note',
+            ellipsis: true,
+            render: note => <Typography.Text type="secondary">{note}</Typography.Text>
+          }
+        ]}
       />
     </>
   );
 };
 
+// Filtered in memory, like the other links until LDP containers can filter
+const MemberTasks = ({ webId }: { webId: string }) => {
+  const translate = useTranslate();
+  const { showUrl } = useNavigation();
+  const { statuses } = useTaskStatuses();
+  const { result } = useList({ resource: 'tasks', pagination: { mode: 'off' } });
+  const tasks = (result.data ?? []).filter(task => arrayOf(task['pair:assignedTo']).includes(webId));
+  if (tasks.length === 0) return <Typography.Text type="secondary">{translate('app.members.noTask')}</Typography.Text>;
+  return (
+    <List
+      size="small"
+      split={false}
+      style={{ width: '100%' }}
+      dataSource={tasks}
+      renderItem={task => (
+        <CompactItem
+          link={<Link to={showUrl('tasks', task.id!)}>{task['pair:label']}</Link>}
+          after={<StatusTag statuses={statuses} id={task['pair:hasStatus']} />}
+        />
+      )}
+    />
+  );
+};
+
 export const MemberShow = () => {
   const translate = useTranslate();
-  const { data: identity } = useGetIdentity<Identity>();
   const { result: profile, query } = useShow();
+  const webId = getWebId(profile);
+  const { circles } = useCircles();
+  const ledCircles = circles.filter(circle => webId && arrayOf(circle['hc:leadBy']).includes(webId));
+  const memberOfCircles = circles.filter(circle => webId && arrayOf(circle['pair:affiliates']).includes(webId));
+  const { data: canListTasks } = useCan({ resource: 'tasks', action: 'list' });
 
   return (
-    <ShowSide isLoading={query.isLoading} title={getProfileName(profile)}>
+    <ShowSide isLoading={query.isLoading} title={getProfileName(profile)} canShare={false}>
       <Space direction="vertical" size={16} style={{ width: '100%' }}>
         <ProfileAvatar profile={profile} size={96} />
-        <Descriptions column={1} colon={false}>
+        <Sections>
           {profile?.['vcard:note'] && (
-            <Descriptions.Item label={translate('app.members.note')}>
+            <Sections.Item label={translate('app.members.note')}>
               <Typography.Paragraph style={{ whiteSpace: 'pre-line', marginBottom: 0 }}>
                 {profile['vcard:note']}
               </Typography.Paragraph>
-            </Descriptions.Item>
+            </Sections.Item>
           )}
-          {profile?.describes && identity && (
-            <Descriptions.Item label={translate('app.members.webId')}>
-              <Typography.Text copyable>{profile.describes}</Typography.Text>
-            </Descriptions.Item>
+          {ledCircles.length > 0 && (
+            <Sections.Item label={translate('app.members.leads')}>
+              <CircleTags circles={ledCircles} />
+            </Sections.Item>
           )}
-        </Descriptions>
+          {memberOfCircles.length > 0 && (
+            <Sections.Item label={translate('app.members.memberOf')}>
+              <CircleTags circles={memberOfCircles} />
+            </Sections.Item>
+          )}
+          {webId && canListTasks?.can && (
+            <Sections.Item label={translate('app.members.tasks')}>
+              <MemberTasks webId={webId} />
+            </Sections.Item>
+          )}
+        </Sections>
       </Space>
     </ShowSide>
   );

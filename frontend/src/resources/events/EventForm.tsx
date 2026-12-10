@@ -19,14 +19,8 @@ const EventForm = (formProps: FormProps) => {
       <Form.Item label={translate('app.common.title')} name="name" rules={[{ required: true }]}>
         <Input />
       </Form.Item>
-      <Form.Item label={translate('app.common.circle')} name="pair:concerns">
-        <Select
-          allowClear
-          showSearch
-          optionFilterProp="label"
-          options={circleOptions(circles)}
-          placeholder={translate('app.common.noCircle')}
-        />
+      <Form.Item label={translate('app.common.circle')} name="pair:concerns" rules={[{ required: true }]}>
+        <Select showSearch optionFilterProp="label" options={circleOptions(circles)} />
       </Form.Item>
       <Form.Item label={translate('app.events.start')} name="startTime" rules={[{ required: true }]} {...dateProps}>
         <DatePicker showTime format="LLL" style={{ width: 260 }} />

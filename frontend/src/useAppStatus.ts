@@ -11,8 +11,8 @@ export interface AppStatus {
   publicProfiles: boolean;
 }
 
-const fetchStatus = async (): Promise<AppStatus> => {
-  const res = await fetch('/api/status');
+const fetchStatus = async (refresh = false): Promise<AppStatus> => {
+  const res = await fetch(refresh ? '/api/status?refresh' : '/api/status');
   if (!res.ok) throw new Error(`Status request failed (${res.status})`);
   return res.json();
 };
@@ -36,7 +36,7 @@ export const useAppStatusContext = () => useContext(AppStatusContext);
 
 export const useRefreshAppStatus = () => {
   const { setStatus } = useAppStatusContext();
-  return useCallback(() => fetchStatus().then(setStatus), [setStatus]);
+  return useCallback((refresh = false) => fetchStatus(refresh).then(setStatus), [setStatus]);
 };
 
 export default useAppStatus;

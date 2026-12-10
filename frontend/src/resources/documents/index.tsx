@@ -1,43 +1,22 @@
 import { useState } from 'react';
 import { useForm } from '@refinedev/antd';
 import { useSearchParams } from 'react-router';
-import { useMany, useShow, useTranslate, type BaseRecord, type CrudFilters } from '@refinedev/core';
-import { Avatar, Descriptions, Form, Input, Select, Space, type FormProps } from 'antd';
-import { UserOutlined } from '@ant-design/icons';
+import { useShow, useTranslate, type CrudFilters } from '@refinedev/core';
+import { Descriptions, Form, Input, Select, Space, type FormProps } from 'antd';
 import dayjs from 'dayjs';
 import SimpleList from '../../common/SimpleList';
 import MarkdownField from '../../common/MarkdownField';
 import MarkdownInput from '../../common/MarkdownInput';
 import { WebPageButton, WebPageInput } from '../../common/WebPage';
 import { CreateSide, EditSide, ShowSide } from '../../layout/SidePanels';
+import { MemberTags } from '../members/common';
 import { CircleFilter, CircleTags, circleFilters, circleOptions, useCircleParam, useCircles } from '../circles/common';
-
-const useAuthors = (records: BaseRecord[]) => {
-  const ids = [...new Set(records.map(record => record['dc:creator']).filter(Boolean))];
-  const { result } = useMany({ resource: 'actors', ids, liveMode: 'off', queryOptions: { enabled: ids.length > 0 } });
-
-  return (id?: string) => {
-    if (!id) return undefined;
-    const actor = result.data?.find(actor => actor.id === id);
-    return { name: actor?.name ?? actor?.preferredUsername ?? id, avatar: actor?.icon?.url ?? actor?.icon };
-  };
-};
-
-const Author = ({ author }: { author?: { name: string; avatar?: string } }) =>
-  author ? (
-    <Space size={8}>
-      <Avatar size="small" src={author.avatar} icon={!author.avatar && <UserOutlined />} />
-      {author.name}
-    </Space>
-  ) : null;
 
 export const DocumentList = () => {
   const translate = useTranslate();
   const { circles } = useCircles();
   const [circleId, setCircleId] = useCircleParam();
   const [search, setSearch] = useState<string>();
-  const [records, setRecords] = useState<BaseRecord[]>([]);
-  const getAuthor = useAuthors(records);
 
   // Applied in memory by the data provider until LDP containers can filter
   const filters: CrudFilters = [
@@ -58,7 +37,6 @@ export const DocumentList = () => {
       <SimpleList
         filters={filters}
         sorter={{ field: 'dc:created', order: 'desc' }}
-        onDataChange={setRecords}
         columns={[
           {
             title: translate('app.common.circle'),
@@ -68,7 +46,7 @@ export const DocumentList = () => {
           {
             title: translate('app.common.author'),
             dataIndex: 'dc:creator',
-            render: id => <Author author={getAuthor(id)} />
+            render: id => <MemberTags webIds={id} />
           },
           {
             title: translate('app.common.createdAt'),
@@ -86,7 +64,6 @@ export const DocumentShow = () => {
   const translate = useTranslate();
   const { result: record, query } = useShow();
   const { circles } = useCircles();
-  const getAuthor = useAuthors(record ? [record] : []);
   const circle = circles.find(circle => circle.id === record?.['pair:documents']);
 
   return (
@@ -104,7 +81,7 @@ export const DocumentShow = () => {
         )}
         {record?.['dc:creator'] && (
           <Descriptions.Item label={translate('app.common.author')}>
-            <Author author={getAuthor(record['dc:creator'])} />
+            <MemberTags webIds={record['dc:creator']} />
           </Descriptions.Item>
         )}
         {record?.['dc:created'] && (
@@ -128,14 +105,8 @@ const DocumentForm = (formProps: FormProps) => {
       <Form.Item label={translate('app.common.description')} name="pair:description">
         <MarkdownInput rows={10} />
       </Form.Item>
-      <Form.Item label={translate('app.common.circle')} name="pair:documents">
-        <Select
-          allowClear
-          showSearch
-          optionFilterProp="label"
-          options={circleOptions(circles)}
-          placeholder={translate('app.common.noCircle')}
-        />
+      <Form.Item label={translate('app.common.circle')} name="pair:documents" rules={[{ required: true }]}>
+        <Select showSearch optionFilterProp="label" options={circleOptions(circles)} />
       </Form.Item>
       <WebPageInput name="pair:webPage" />
     </Form>

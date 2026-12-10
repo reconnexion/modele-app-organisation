@@ -18,7 +18,11 @@ const usePanelProps = () => {
   };
 };
 
-export const ShowSide = ({ extraButtons, ...props }: ComponentProps<typeof Show> & { extraButtons?: ReactNode }) => {
+export const ShowSide = ({
+  extraButtons,
+  canShare = true,
+  ...props
+}: ComponentProps<typeof Show> & { extraButtons?: ReactNode; canShare?: boolean }) => {
   const { resource, id } = useResourceParams();
   return (
     <Show
@@ -27,7 +31,7 @@ export const ShowSide = ({ extraButtons, ...props }: ComponentProps<typeof Show>
         // Hidden by the access control provider if the user cannot modify the record
         <Space wrap>
           {extraButtons}
-          <ShareButton clientId={clientId} resource={resource?.name} recordItemId={id?.toString()} />
+          {canShare && <ShareButton clientId={clientId} resource={resource?.name} recordItemId={id?.toString()} />}
           {editButtonProps && <EditButton {...editButtonProps} />}
           {deleteButtonProps && <DeleteButton {...deleteButtonProps} />}
         </Space>

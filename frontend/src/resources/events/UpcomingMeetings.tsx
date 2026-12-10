@@ -1,11 +1,10 @@
 import { useMemo } from 'react';
-import { CreateButton } from '@refinedev/antd';
 import { useList, useNavigation, useTranslate } from '@refinedev/core';
 import { List } from 'antd';
-import { CalendarOutlined } from '@ant-design/icons';
 import { Link } from 'react-router';
 import dayjs from 'dayjs';
 import type { Event } from './types';
+import { CompactItem } from '../circles/CircleItems';
 
 const UpcomingMeetings = ({ circleId, max = 4 }: { circleId: string; max?: number }) => {
   const translate = useTranslate();
@@ -25,22 +24,17 @@ const UpcomingMeetings = ({ circleId, max = 4 }: { circleId: string; max?: numbe
     <div style={{ width: '100%' }}>
       <List
         size="small"
+        split={false}
         loading={query.isLoading}
         dataSource={meetings}
         locale={{ emptyText: translate('app.circles.noUpcomingMeeting') }}
         renderItem={event => (
-          <List.Item>
-            <List.Item.Meta
-              avatar={<CalendarOutlined />}
-              title={<Link to={showUrl('events', event.id)}>{event.name}</Link>}
-              description={dayjs(event.startTime).format('LLL')}
-            />
-          </List.Item>
+          <CompactItem
+            before={dayjs(event.startTime).format('LLL')}
+            link={<Link to={showUrl('events', event.id)}>{event.name}</Link>}
+          />
         )}
       />
-      <CreateButton resource="events" size="small" meta={{ query: { concerns: circleId } }}>
-        {translate('app.circles.newMeeting')}
-      </CreateButton>
     </div>
   );
 };

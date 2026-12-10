@@ -12,9 +12,15 @@ const SplitView = ({ list }: { list: ReactNode }) => {
   const panel = useOutlet();
 
   return (
-    <div style={{ display: 'flex', alignItems: 'stretch', minHeight: `calc(100dvh - 48px - ${TABS_HEIGHT}px)` }}>
+    <div style={{ display: 'flex', flex: 1, minHeight: isMobile ? undefined : 0 }}>
       <div
-        style={{ flex: 7, minWidth: 0, padding: isMobile ? 16 : 24, display: isMobile && panel ? 'none' : undefined }}
+        style={{
+          flex: 7,
+          minWidth: 0,
+          padding: isMobile ? 16 : 24,
+          display: isMobile && panel ? 'none' : undefined,
+          overflowY: isMobile ? undefined : 'auto'
+        }}
       >
         {list}
       </div>
@@ -24,24 +30,12 @@ const SplitView = ({ list }: { list: ReactNode }) => {
             flex: 5,
             minWidth: 0,
             background: '#f0f0f0',
-            borderLeft: isMobile ? undefined : '1px solid #e0e0e0'
+            borderLeft: isMobile ? undefined : '1px solid #e0e0e0',
+            overflowY: isMobile ? undefined : 'auto',
+            padding: 16
           }}
         >
-          <div
-            style={
-              isMobile
-                ? { padding: 16 }
-                : {
-                    position: 'sticky',
-                    top: TABS_HEIGHT,
-                    maxHeight: `calc(100dvh - ${TABS_HEIGHT}px)`,
-                    overflowY: 'auto',
-                    padding: 16
-                  }
-            }
-          >
-            {panel}
-          </div>
+          {panel}
         </div>
       )}
     </div>

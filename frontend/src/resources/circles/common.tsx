@@ -1,6 +1,6 @@
 import { useList, useNavigation, useTranslate, type CrudFilters } from '@refinedev/core';
 import { Select, Space, Tag } from 'antd';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { Circle } from './CirclePacking';
 
@@ -76,7 +76,12 @@ export const CircleFilter = ({
 // Initialized with `?circle=` (the "See all" links of the circles), and kept while records are opened
 export const useCircleParam = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [circleId, setCircleId] = useState(searchParams.get('circle') ?? undefined);
+  const param = searchParams.get('circle') ?? undefined;
+  const [circleId, setCircleId] = useState(param);
+  // The list stays mounted when going from a record to a filtered list ("See all")
+  useEffect(() => {
+    if (param) setCircleId(param);
+  }, [param]);
   const change = (value?: string) => {
     setCircleId(value);
     setSearchParams(

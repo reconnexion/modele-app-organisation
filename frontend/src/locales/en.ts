@@ -57,7 +57,7 @@ const en: typeof fr = {
     resources: {
       circles: 'Circles',
       events: 'Calendar',
-      tasks: 'Projects',
+      tasks: 'Tasks',
       documents: 'Documents',
       members: 'Members'
     },
@@ -71,6 +71,7 @@ const en: typeof fr = {
       description: 'Description',
       createdAt: 'Created on',
       author: 'Author',
+      new: 'New',
       seeAll: 'See all',
       webPage: 'Web page',
       webPageHelp: 'Link to an external page (pad, cloud, forum...)',
@@ -107,6 +108,7 @@ const en: typeof fr = {
       storage: 'Collective Pod',
       settings: 'Settings',
       startOver: 'Start over',
+      rejected: 'The registration of the app was rejected. You may choose another collective Pod.',
       podProviderIntro:
         'The data of this app will be stored in a collective Pod that you will own, on a Pod provider. Choose the Pod provider and log in with your account, or create one.',
       signup: 'Create an account',
@@ -115,8 +117,6 @@ const en: typeof fr = {
         'Now choose the collective Pod of the app on your Pod provider: one you already manage, or a new one, which you will own.',
       chooseStorage: 'Choose the collective Pod',
       switchAccount: 'Switch account',
-      defaultGroupId: 'my-organization',
-      defaultGroupName: 'My organization',
       settingsIntro:
         'The app is registered on the collective Pod. Check its name and description, which the members will see.',
       icon: 'Icon',
@@ -126,6 +126,8 @@ const en: typeof fr = {
       notConfigured: 'This app is not configured yet'
     },
     circles: {
+      leadBy: 'Lead',
+      affiliates: 'Members',
       empty: 'No circles yet',
       purpose: 'Purpose',
       accountabilities: 'Accountabilities',
@@ -136,12 +138,10 @@ const en: typeof fr = {
       videoCall: 'Video call',
       partOf: 'Part of',
       subCircles: 'Sub-circles',
-      addSubCircle: 'Add a sub-circle',
       upcomingMeetings: 'Upcoming meetings',
       noUpcomingMeeting: 'No meeting planned yet',
-      newMeeting: 'New meeting',
-      projects: 'Projects',
-      noProject: 'No project linked to this circle',
+      projects: 'Tasks',
+      noProject: 'No task linked to this circle',
       documents: 'Documents',
       noDocument: 'No document linked to this circle',
       create: 'New circle',
@@ -156,20 +156,30 @@ const en: typeof fr = {
       edit: 'Edit the event'
     },
     tasks: {
+      assignedTo: 'Assigned to',
+      allAssignees: 'Everyone',
       status: 'Status',
       allStatuses: 'All statuses',
       dueDate: 'Due date',
-      create: 'New project',
-      edit: 'Edit the project'
+      create: 'New task',
+      edit: 'Edit the task'
     },
     documents: {
       create: 'New document',
       edit: 'Edit the document'
     },
     members: {
+      leads: 'Lead of',
+      memberOf: 'Member of',
+      tasks: 'Tasks',
+      noTask: 'No task',
+      suggestionMakePublic: 'The profiles of the members are now public: make yours visible by everyone',
+      makePublicHelp: 'Otherwise, your profile stays visible by the members only, and visitors do not see it.',
+      makePublic: 'Make public',
       noMember: 'No member has shared a profile yet',
-      suggestion: 'Appear in the list of members',
-      suggestionPublic: 'Appear in the list of members, visible by everyone',
+      suggestion: 'You are not in the list of members yet. Choose a profile to appear in it',
+      suggestionPublic:
+        'You are not in the list of members (visible by everyone) yet. Choose a profile to appear in it',
       suggestionHelp: 'Choose the profile to share, or create one for this organization.',
       chooseProfile: 'Choose a profile',
       later: 'Later',

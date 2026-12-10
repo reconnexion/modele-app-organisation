@@ -7,6 +7,8 @@ export type Circle = {
   'pair:label'?: string;
   'pair:partOf'?: string;
   'hc:accountabilities'?: string;
+  'hc:leadBy'?: string | string[];
+  'pair:affiliates'?: string | string[];
 };
 
 type TreeNode = { id?: string; label: string; children: TreeNode[]; circle?: Circle };
@@ -156,7 +158,7 @@ const CirclePacking = ({ circles, selectedId, onSelect }: CirclePackingProps) =>
             const fill = textColor(COLORS[node.depth % COLORS.length]);
             if (node.children) {
               // The name of a circle with sub-circles follows its top border
-              const fontSize = 15;
+              const fontSize = Math.min(22, Math.max(15, r / 15));
               const arcRadius = r - fontSize - 6;
               if (arcRadius < 40 || !node.data.label) return null;
               return (
@@ -174,7 +176,8 @@ const CirclePacking = ({ circles, selectedId, onSelect }: CirclePackingProps) =>
                 </g>
               );
             }
-            const fontSize = 12;
+            // As big as the circle allows, for the name to fit on one line
+            const fontSize = Math.max(12, Math.min(28, r / 5, (r * 1.6) / (node.data.label.length * 0.6)));
             const maxChars = Math.floor((r * 1.8) / (fontSize * 0.6));
             if (r < 20 || maxChars < 3) return null;
             const label =

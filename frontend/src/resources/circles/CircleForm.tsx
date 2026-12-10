@@ -4,6 +4,7 @@ import { Form, Input, Select, type FormProps } from 'antd';
 import { arrayOf } from '@activitypods/refine-providers';
 import MarkdownInput from '../../common/MarkdownInput';
 import { circleOptions, getDescendants, useCircles } from './common';
+import { MemberSelect } from '../members/common';
 
 const CircleForm = ({ circleId, ...formProps }: FormProps & { circleId?: string }) => {
   const translate = useTranslate();
@@ -24,6 +25,12 @@ const CircleForm = ({ circleId, ...formProps }: FormProps & { circleId?: string 
           options={parentOptions}
           placeholder={translate('app.common.noCircle')}
         />
+      </Form.Item>
+      <Form.Item label={translate('app.circles.leadBy')} name="hc:leadBy">
+        <MemberSelect />
+      </Form.Item>
+      <Form.Item label={translate('app.circles.affiliates')} name="pair:affiliates">
+        <MemberSelect multiple />
       </Form.Item>
       <Form.Item label={translate('app.circles.purpose')} name="hc:purpose">
         <MarkdownInput />

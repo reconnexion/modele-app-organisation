@@ -55,7 +55,7 @@ const fr = {
     resources: {
       circles: 'Cercles',
       events: 'Agenda',
-      tasks: 'Projets',
+      tasks: 'Tâches',
       documents: 'Documents',
       members: 'Membres'
     },
@@ -69,6 +69,7 @@ const fr = {
       description: 'Description',
       createdAt: 'Créé le',
       author: 'Auteur',
+      new: 'Nouveau',
       seeAll: 'Voir tout',
       webPage: 'Page web',
       webPageHelp: 'Lien vers une page externe (pad, cloud, forum...)',
@@ -107,6 +108,7 @@ const fr = {
       storage: 'Porte-données',
       settings: 'Paramètres',
       startOver: 'Recommencer',
+      rejected: "L'enregistrement de l'application a été refusé. Vous pouvez choisir un autre porte-données.",
       podProviderIntro:
         "Les données de cette application seront stockées dans un porte-données dont vous serez propriétaire, chez un hébergeur. Choisissez l'hébergeur et connectez-vous avec votre compte, ou créez-en un.",
       signup: 'Créer un compte',
@@ -115,8 +117,6 @@ const fr = {
         "Choisissez maintenant le porte-données de l'application chez votre hébergeur : un porte-données collectif que vous gérez déjà, ou un nouveau, dont vous serez le propriétaire.",
       chooseStorage: 'Choisir le porte-données',
       switchAccount: 'Changer de compte',
-      defaultGroupId: 'mon-organisation',
-      defaultGroupName: 'Mon organisation',
       settingsIntro:
         "L'application est enregistrée sur le porte-données. Vérifiez son nom et sa description, que les membres verront.",
       icon: 'Icône',
@@ -126,6 +126,8 @@ const fr = {
       notConfigured: "Cette application n'est pas encore configurée"
     },
     circles: {
+      leadBy: 'Référent',
+      affiliates: 'Membres',
       empty: "Aucun cercle pour l'instant",
       purpose: "Raison d'être",
       accountabilities: 'Redevabilités',
@@ -136,12 +138,10 @@ const fr = {
       videoCall: 'Visio',
       partOf: 'Fait partie de',
       subCircles: 'Sous-cercles',
-      addSubCircle: 'Ajouter un sous-cercle',
       upcomingMeetings: 'Prochaines réunions',
       noUpcomingMeeting: 'Aucune réunion prévue pour le moment',
-      newMeeting: 'Nouvelle réunion',
-      projects: 'Projets',
-      noProject: 'Aucun projet lié à ce cercle',
+      projects: 'Tâches',
+      noProject: 'Aucune tâche liée à ce cercle',
       documents: 'Documents',
       noDocument: 'Aucun document lié à ce cercle',
       create: 'Nouveau cercle',
@@ -156,20 +156,30 @@ const fr = {
       edit: "Modifier l'événement"
     },
     tasks: {
+      assignedTo: 'Assigné à',
+      allAssignees: 'Toutes les personnes',
       status: 'Statut',
       allStatuses: 'Tous les statuts',
       dueDate: 'Échéance',
-      create: 'Nouveau projet',
-      edit: 'Modifier le projet'
+      create: 'Nouvelle tâche',
+      edit: 'Modifier la tâche'
     },
     documents: {
       create: 'Nouveau document',
       edit: 'Modifier le document'
     },
     members: {
+      leads: 'Référent de',
+      memberOf: 'Membre de',
+      tasks: 'Tâches',
+      noTask: 'Aucune tâche',
+      suggestionMakePublic: 'Les profils des membres sont maintenant publics : rendez le vôtre visible par tous',
+      makePublicHelp: "Sinon, votre profil reste visible par les seuls membres, mais n'apparaît pas aux visiteurs.",
+      makePublic: 'Rendre public',
       noMember: "Aucun membre n'a encore partagé de profil",
-      suggestion: 'Apparaissez dans la liste des membres',
-      suggestionPublic: 'Apparaissez dans la liste des membres, visible par tous',
+      suggestion: 'Vous ne figurez pas encore dans la liste des membres. Choisissez un profil pour y apparaître',
+      suggestionPublic:
+        'Vous ne figurez pas encore dans la liste des membres (visible par tous). Choisissez un profil pour y apparaître',
       suggestionHelp: 'Choisissez le profil à partager, ou créez-en un pour cette organisation.',
       chooseProfile: 'Choisir un profil',
       later: 'Plus tard',

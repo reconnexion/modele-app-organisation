@@ -38,6 +38,7 @@ const cleanText = (value: unknown) => (typeof value === 'string' && value.trim()
 const PROFILE_SHAPE_TREE = 'https://shapes.activitypods.org/shapetrees/as/Profile';
 const ADMIN_RIGHTS = ['interop:ManageRoles', 'http://www.w3.org/ns/solid/interop#ManageRoles'];
 const PUBLIC_DATA_CACHE = 60_000;
+const MIN_REFRESH = 5_000;
 
 const ConfigurationService: ServiceSchema = {
   name: 'configuration',
@@ -79,9 +80,10 @@ const ConfigurationService: ServiceSchema = {
     },
     // The data given to everyone by the admins, when the app was registered or later with the "Permissions" buttons.
     // The app is then open to visitors who are not logged in, and the members are asked to make their profile public.
-    async getPublicAccess(ctx): Promise<{ data: boolean; profiles: boolean }> {
+    async getPublicAccess(ctx, refresh = false): Promise<{ data: boolean; profiles: boolean }> {
       if (!this.config) return { data: false, profiles: false };
-      if (this.publicAccess && Date.now() - this.publicAccess.checkedAt < PUBLIC_DATA_CACHE)
+      // A refresh is asked when coming back from the Pod provider, where the rights may have been changed
+      if (this.publicAccess && Date.now() - this.publicAccess.checkedAt < (refresh ? MIN_REFRESH : PUBLIC_DATA_CACHE))
         return this.publicAccess.value;
       // A single check at a time
       this.publicAccessCheck ??= this.checkPublicAccess(ctx).finally(() => {
@@ -139,7 +141,7 @@ const ConfigurationService: ServiceSchema = {
   },
   actions: {
     async status(ctx) {
-      const publicAccess = await this.getPublicAccess(ctx);
+      const publicAccess = await this.getPublicAccess(ctx, ctx.params?.refresh !== undefined);
       return {
         configured: !!this.config,
         storageWebId: this.config?.storageWebId,

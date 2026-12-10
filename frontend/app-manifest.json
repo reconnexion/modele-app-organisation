@@ -1,9 +1,9 @@
 {
   "$schema": "./node_modules/@activitypods/app-manifest/schema.json",
-  "name": "Calendrier partagé",
+  "name": "OrganiGraph",
   "description": {
-    "en": "A shared calendar stored in a collective Pod",
-    "fr": "Un calendrier partagé stocké dans un porte-données collectif"
+    "en": "The circles, meetings, projects, documents and members of an organization, stored in its collective Pod",
+    "fr": "Les cercles, réunions, projets, documents et membres d'une organisation, stockés dans son porte-données collectif"
   },
   "supportedLocales": ["en", "fr"],
   "accessNeeds": {
