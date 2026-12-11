@@ -92,7 +92,7 @@ The frontend is available on http://localhost:5000.
 
 ## App framework packages
 
-The `refine-*` and `app-manifest` packages used by the app must also be built from the `next` branch of ActivityPods. If not done yet, clone the repository:
+The `refine-*`, `app-manifest` and `agent` packages used by the app must also be built from the `next` branch of ActivityPods. If not done yet, clone the repository:
 
 ```bash
 git clone -b next https://github.com/activitypods/activitypods.git
@@ -104,6 +104,7 @@ Then:
 cd /ACTIVITYPODS_REPO/app-framework
 yarn install
 cd app-manifest && yarn run build && cd ..
+cd agent && yarn run build && cd ..
 cd refine-providers && yarn run build && cd ..
 cd refine-hooks && yarn run build && cd ..
 cd refine-antd && yarn run build && cd ..
@@ -117,7 +118,7 @@ yarn install
 cd frontend
 yalc link @activitypods/refine-providers @activitypods/refine-hooks @activitypods/refine-antd @activitypods/app-manifest
 cd ../backend
-yalc link @activitypods/app-manifest
+yalc link @activitypods/agent
 cd ..
 yarn run dev
 ```

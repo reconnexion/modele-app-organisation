@@ -1,5 +1,5 @@
 import { Errors, type ServiceSchema } from 'moleculer';
-import StorageMixin, { arrayOf } from '../mixins/storage.ts';
+import { PodFetcherMixin, arrayOf } from '@activitypods/agent';
 
 const TASK_STATUS_SHAPE_TREE = 'https://shapes.activitypods.org/shapetrees/pair/TaskStatus';
 
@@ -13,7 +13,7 @@ const DEFAULT_TASK_STATUSES = [
 
 const TaskStatusesService: ServiceSchema = {
   name: 'task-statuses',
-  mixins: [StorageMixin],
+  mixins: [PodFetcherMixin],
   actions: {
     // Statuses already there (e.g. an existing data space) are kept
     async createDefaults(ctx) {
