@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useCan, useList, useNavigation, useOne, useResourceParams, useShow, useTranslate } from '@refinedev/core';
 import { arrayOf } from '@activitypods/refine-providers';
-import { useAccessNeed, useGroupMembership } from '@activitypods/refine-hooks';
+import { useAccessNeed, useAppStorageStatusContext, useGroupMembership } from '@activitypods/refine-hooks';
 import { Alert, Button, Empty, List, Modal, Space, Table, Typography } from 'antd';
 import { Link } from 'react-router';
 import Sections from '../../common/Sections';
 import { CompactItem } from '../circles/CircleItems';
 import { ShowSide } from '../../layout/SidePanels';
-import { useAppStatusContext } from '../../useAppStatus';
 import { CircleTags, useCircles } from '../circles/common';
 import { StatusTag, useTaskStatuses } from '../tasks/statuses';
 import { getProfileName, getWebId, ProfileAvatar, useMembers } from './common';
@@ -34,7 +33,7 @@ const useIsPublic = (uri?: string) => {
  */
 export const ProfileSuggestion = ({ inList }: { inList?: boolean }) => {
   const translate = useTranslate();
-  const { status } = useAppStatusContext();
+  const { status } = useAppStorageStatusContext();
   const groupWebId = status?.storageWebId;
   const { status: membership } = useGroupMembership(groupWebId);
   const { accessNeed, isGranted, isLoading, requestAccess } = useAccessNeed('profiles');

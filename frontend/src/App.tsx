@@ -1,7 +1,21 @@
 import { Refine, Authenticated } from '@refinedev/core';
 import { useNotificationProvider, ErrorComponent } from '@refinedev/antd';
 import routerProvider, { CatchAllNavigate, DocumentTitleHandler, NavigateToResource } from '@refinedev/react-router';
-import { LoginPage } from '@activitypods/refine-antd';
+import {
+  AppStorageAccessScreen,
+  AppStorageConfigurePage,
+  AppStorageLoginCallbackPage,
+  LoginPage
+} from '@activitypods/refine-antd';
+import {
+  AppSettingsContext,
+  AppStorageStatusContext,
+  useAppSettings,
+  useAppStorageAccess,
+  useAppStorageStatus,
+  type AppSettings,
+  type AppStorageStatus
+} from '@activitypods/refine-hooks';
 import type { ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Outlet, Navigate, useLocation } from 'react-router';
 import { useEffect, useMemo } from 'react';
@@ -14,12 +28,7 @@ import '@refinedev/antd/dist/reset.css';
 import { authProvider, createProviders, DEFAULT_POD_PROVIDER } from './providers';
 import Layout, { PRIMARY_COLOR } from './layout/Layout';
 import SplitView from './layout/SplitView';
-import { antdLocale, i18nProvider, translate } from './i18n';
-import useAppStatus, { AppStatusContext, type AppStatus } from './useAppStatus';
-import useAppSettings, { AppSettingsContext, type AppSettings } from './useAppSettings';
-import AccessScreen, { useAccess } from './pages/AccessScreen';
-import { ConfigurePage } from './pages/ConfigurePage';
-import { LoginCallbackPage } from './pages/LoginCallbackPage';
+import { antdLocale, i18nProvider, locale, translate } from './i18n';
 import { NotConfiguredPage } from './pages/NotConfiguredPage';
 import EventCalendar from './resources/events/EventCalendar';
 import EventCreate from './resources/events/EventCreate';
@@ -43,8 +52,8 @@ const CircleIcon = () => (
 
 const getAppName = (settings: AppSettings) => settings.name ?? manifest.name;
 
-const PublicLayout = ({ status, settings }: { status: AppStatus; settings: AppSettings }) => {
-  const access = useAccess(status);
+const PublicLayout = ({ status, settings }: { status: AppStorageStatus; settings: AppSettings }) => {
+  const access = useAppStorageAccess(status);
   return (
     <Layout
       groupWebId={status.storageWebId}
@@ -55,7 +64,7 @@ const PublicLayout = ({ status, settings }: { status: AppStatus; settings: AppSe
       {access === 'granted' ? (
         <Outlet />
       ) : (
-        <AccessScreen access={access} status={status} settings={{ ...settings, name: getAppName(settings) }} />
+        <AppStorageAccessScreen access={access} status={status} settings={{ ...settings, name: getAppName(settings) }} />
       )}
     </Layout>
   );
@@ -72,7 +81,7 @@ const LoginRoute = ({ storageWebId }: { storageWebId?: string }) => {
   const { search } = useLocation();
   const params = new URLSearchParams(search);
   return params.has('code') || params.has('register_app') ? (
-    <LoginCallbackPage configured storageWebId={storageWebId} />
+    <AppStorageLoginCallbackPage configured storageWebId={storageWebId} />
   ) : (
     <LoginPage defaultPodProvider={DEFAULT_POD_PROVIDER} />
   );
@@ -92,9 +101,21 @@ const resourceRoutes = (
   </Route>
 );
 
-const AppRoutes = ({ status, settings }: { status: AppStatus; settings: AppSettings }) => (
+const AppRoutes = ({ status, settings }: { status: AppStorageStatus; settings: AppSettings }) => (
   <Routes>
-    <Route path="/configure" element={status.configured ? <Navigate to="/" replace /> : <ConfigurePage />} />
+    <Route
+      path="/configure"
+      element={
+        status.configured ? (
+          <Navigate to="/" replace />
+        ) : (
+          <AppStorageConfigurePage
+            defaultPodProvider={DEFAULT_POD_PROVIDER}
+            defaultDescription={manifest.description[locale]}
+          />
+        )
+      }
+    />
     {status.configured ? (
       <>
         {/* The public data can be seen without being logged in */}
@@ -140,7 +161,7 @@ const AppRoutes = ({ status, settings }: { status: AppStatus; settings: AppSetti
       </>
     ) : (
       <>
-        <Route path="/login" element={<LoginCallbackPage configured={false} />} />
+        <Route path="/login" element={<AppStorageLoginCallbackPage configured={false} />} />
         <Route path="*" element={<NotConfiguredPage />} />
       </>
     )}
@@ -156,7 +177,7 @@ const crudRoutes = (name: string) => ({
 });
 
 const App = () => {
-  const { status, setStatus, error: statusError } = useAppStatus();
+  const { status, setStatus, error: statusError } = useAppStorageStatus();
   const { settings, setSettings, error: settingsError } = useAppSettings();
   const error = statusError ?? settingsError;
   const loaded = !!status;
@@ -176,7 +197,7 @@ const App = () => {
   }, [settings?.thumbnail]);
 
   return (
-    <AppStatusContext.Provider value={{ status, setStatus }}>
+    <AppStorageStatusContext.Provider value={{ status, setStatus }}>
       <AppSettingsContext.Provider value={{ settings, setSettings }}>
       <BrowserRouter>
         <ConfigProvider
@@ -235,7 +256,7 @@ const App = () => {
         </ConfigProvider>
       </BrowserRouter>
       </AppSettingsContext.Provider>
-    </AppStatusContext.Provider>
+    </AppStorageStatusContext.Provider>
   );
 };
 

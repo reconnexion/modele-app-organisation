@@ -3,17 +3,17 @@ import { useGetIdentity, useLogout, useMenu, useResourceParams, useTranslate } f
 import { CreateButton } from '@refinedev/antd';
 import type { Identity } from '@activitypods/refine-providers';
 import { useAccessControlRefresh, useGroupMembership } from '@activitypods/refine-hooks';
-import { JoinGroupButton, ShareButton } from '@activitypods/refine-antd';
+import { AppSettingsModal, JoinGroupButton, ShareButton } from '@activitypods/refine-antd';
 import { App, Avatar, Button, Dropdown, Empty, Grid, Layout as AntdLayout, Space, Tabs, Typography } from 'antd';
 import { LogoutOutlined, SettingOutlined, UserDeleteOutlined, UserOutlined } from '@ant-design/icons';
 import { Navigate, useNavigate } from 'react-router';
 import { clientId } from 'virtual:app-manifest';
 import { TABS_HEIGHT } from './SplitView';
-import SettingsModal from './SettingsModal';
-import { useAppStatusContext } from '../useAppStatus';
 import useListable from '../common/useListable';
 import { ProfileSuggestion } from '../resources/members';
 import { getPhoto, getProfileName, useMembers } from '../resources/members/common';
+import { locale } from '../i18n';
+import manifest from '../../app-manifest.json';
 
 export const PRIMARY_COLOR = '#21b082';
 
@@ -44,7 +44,12 @@ const UserMenu = ({ identity, groupWebId }: { identity?: Identity; groupWebId?: 
 
   return (
     <>
-      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <AppSettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        defaultName={manifest.name}
+        defaultDescription={manifest.description[locale]}
+      />
       <Dropdown
         trigger={['click']}
         menu={{
@@ -153,7 +158,8 @@ const Layout = ({
   const { resource } = useResourceParams();
   useAccessControlRefresh();
   // On large screens, the list and the panel scroll on their own, so that the panel always fits the screen
-  const fitScreen = !restricted && Grid.useBreakpoint().md;
+  const screens = Grid.useBreakpoint();
+  const fitScreen = !restricted && screens.md;
 
   return (
     <AntdLayout

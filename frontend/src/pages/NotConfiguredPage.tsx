@@ -3,5 +3,5 @@ import { useTranslate } from '@refinedev/core';
 
 export const NotConfiguredPage = () => {
   const translate = useTranslate();
-  return <Result status="info" title={translate('app.configure.notConfigured')} />;
+  return <Result status="info" title={translate('apods.configure.notConfigured')} />;
 };

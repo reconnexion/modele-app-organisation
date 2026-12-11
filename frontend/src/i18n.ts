@@ -4,10 +4,14 @@ import localizedFormat from 'dayjs/plugin/localizedFormat';
 import 'dayjs/locale/fr';
 import enUS from 'antd/locale/en_US';
 import frFR from 'antd/locale/fr_FR';
+import { englishMessages, frenchMessages, mergeMessages } from '@activitypods/refine-antd';
 import en from './locales/en';
 import fr from './locales/fr';
 
-const MESSAGES: Record<string, typeof en> = { en, fr };
+const MESSAGES: Record<string, any> = {
+  en: mergeMessages(englishMessages, en),
+  fr: mergeMessages(frenchMessages, fr)
+};
 const ANTD_LOCALES = { en: enUS, fr: frFR };
 
 // Forced with VITE_LOCALE, otherwise the language of the browser

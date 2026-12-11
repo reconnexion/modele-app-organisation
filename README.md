@@ -135,9 +135,9 @@ As long as it is not configured, the app only shows a "not configured" message. 
 2. **Collective Pod**: click on "Choose the collective Pod". You are redirected to the Pod provider, where you can choose a group you manage, or create a new one, with its ID and name already filled. You will be its owner.
 3. **Authorization**: back on the app, give it a name and choose whether it is restricted to the members of the group, then click on "Authorize the app". You are redirected to the authorization screen of the Pod provider, which offers to register the app on the group. Accept.
 
-The backend then checks that the WebID is a group and that the app is registered on it, then writes `data/config.json`. You are redirected to the home page.
+The backend then checks that the WebID is a group and that the app is registered on it, then writes `data/app-storage.json`. You are redirected to the home page.
 
-Once the app is configured, `/configure` redirects to the home page. To start over, stop the app and delete `data/config.json` (and `data/pending-storage.json` if it exists).
+Once the app is configured, `/configure` redirects to the home page. To start over, stop the app and delete `data/app-storage.json` and `data/settings.json` (and `data/pending-storage.json` if it exists).
 
 ### Members
 
