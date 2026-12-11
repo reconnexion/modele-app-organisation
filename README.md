@@ -2,16 +2,16 @@
 
 An app for organizations (circles, calendar, projects and documents) whose data is stored in a collective Pod (a group on an ActivityPods Pod provider). The backend stores no business data, only its key and the URI of the collective Pod (in `data/`).
 
-The app depends on features which are not released yet: for now, it must be tested with a local Pod provider.
+The app depends on features which are only available on the `next` branch of ActivityPods (`2.4.0-next.*` versions). Use a local Pod provider (see below) or the test Pod provider https://mypod.store (data may be wiped at any time).
 
 ## Requirements
 
 - Node 24 and Yarn 1
 - Docker
-- [Yalc](https://github.com/wclr/yalc) (`npm install -g yalc`)
-- A local clone of [ActivityPods](https://github.com/activitypods/activitypods) (`next` branch), for the `refine-*` and `app-manifest` packages
 
 ## Run the Pod provider
+
+Not needed if you use https://mypod.store: set `VITE_POD_PROVIDER_URL=https://mypod.store` in `.env` and go to [Run the app](#run-the-app).
 
 ### With Docker
 
@@ -33,14 +33,19 @@ docker compose up -d
 
 ### From the sources
 
-To modify the Pod provider or SemApps. You then also need a local clone of [SemApps](https://github.com/assemblee-virtuelle/semapps) (`next` branch), in addition to the ActivityPods one:
+To modify the Pod provider:
 
 ```bash
-git clone -b next https://github.com/assemblee-virtuelle/semapps.git
 git clone -b next https://github.com/activitypods/activitypods.git
 ```
 
 #### SemApps packages
+
+Only needed to modify SemApps. Otherwise, skip this step and the `yarn run link-semapps-packages` commands below.
+
+```bash
+git clone -b next https://github.com/assemblee-virtuelle/semapps.git
+```
 
 ```bash
 cd /SEMAPPS_REPO
@@ -90,42 +95,30 @@ yarn run dev
 
 The frontend is available on http://localhost:5000.
 
-## App framework packages
-
-The `refine-*`, `app-manifest` and `agent` packages used by the app must also be built from the `next` branch of ActivityPods. If not done yet, clone the repository:
-
-```bash
-git clone -b next https://github.com/activitypods/activitypods.git
-```
-
-Then:
-
-```bash
-cd /ACTIVITYPODS_REPO/app-framework
-yarn install
-cd app-manifest && yarn run build && cd ..
-cd agent && yarn run build && cd ..
-cd refine-providers && yarn run build && cd ..
-cd refine-hooks && yarn run build && cd ..
-cd refine-antd && yarn run build && cd ..
-```
-
 ## Run the app
 
 ```bash
 cd /MODELE_APP_ORGANISATION_REPO
 yarn install
-cd frontend
-yalc link @activitypods/refine-providers @activitypods/refine-hooks @activitypods/refine-antd @activitypods/app-manifest
-cd ../backend
-yalc link @activitypods/agent
-cd ..
 yarn run dev
 ```
 
 The default configuration (see `.env.example`) works with the local Pod provider. If needed, copy it to `.env`.
 
 The app is available on http://localhost:4000. Always use this URL, not the Vite port: the backend serves the client ID (`/app.json`) and the API.
+
+## Deploy with Docker
+
+```bash
+docker build -t template-organization \
+  --build-arg PUBLIC_URL=https://app.example.org \
+  --build-arg VITE_POD_PROVIDER_URL=https://mypod.store \
+  --build-arg VITE_LOCALE=fr \
+  .
+docker run -d -p 4000:4000 -v ./data:/data -e PUBLIC_URL=https://app.example.org template-organization
+```
+
+`PUBLIC_URL` is needed at build time (the client ID is generated with it) and at runtime. `VITE_POD_PROVIDER_URL` and `VITE_LOCALE` are only read at build time. The `/data` volume keeps the agent key and the configuration of the app.
 
 ## Configure the app
 
