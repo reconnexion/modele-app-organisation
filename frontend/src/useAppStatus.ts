@@ -3,16 +3,13 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 export interface AppStatus {
   configured: boolean;
   storageWebId?: string;
-  name?: string;
-  description?: string;
-  thumbnail?: string;
   // Derived from the rights given on the storage
   requireLogin: boolean;
   publicProfiles: boolean;
 }
 
 const fetchStatus = async (refresh = false): Promise<AppStatus> => {
-  const res = await fetch(refresh ? '/api/status?refresh' : '/api/status');
+  const res = await fetch(refresh ? '/api/app-storage/status?refresh' : '/api/app-storage/status');
   if (!res.ok) throw new Error(`Status request failed (${res.status})`);
   return res.json();
 };

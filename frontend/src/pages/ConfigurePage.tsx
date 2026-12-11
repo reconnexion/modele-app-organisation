@@ -37,7 +37,7 @@ const goToGroupSelection = async (session: AuthSession) => {
 // The access needs of the app target the storage of the group
 // Without name, the backend returns the one of the group
 const prepareStorage = async (storageWebId: string, info?: { name: string; description: string | null }) => {
-  const response = await fetch('/api/configure/storage', {
+  const response = await fetch('/api/app-storage/configure/storage', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ storageWebId, ...info })
@@ -108,7 +108,7 @@ export const ConfigurePage = () => {
         // The manifest has translations of the default description
         description: description && description !== DEFAULT_DESCRIPTION ? description : null
       });
-      const response = await fetch('/api/configure', {
+      const response = await fetch('/api/app-storage/configure', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ storageWebId: pendingStorage })

@@ -16,6 +16,7 @@ import Layout, { PRIMARY_COLOR } from './layout/Layout';
 import SplitView from './layout/SplitView';
 import { antdLocale, i18nProvider, translate } from './i18n';
 import useAppStatus, { AppStatusContext, type AppStatus } from './useAppStatus';
+import useAppSettings, { AppSettingsContext, type AppSettings } from './useAppSettings';
 import AccessScreen, { useAccess } from './pages/AccessScreen';
 import { ConfigurePage } from './pages/ConfigurePage';
 import { LoginCallbackPage } from './pages/LoginCallbackPage';
@@ -40,21 +41,21 @@ const CircleIcon = () => (
   />
 );
 
-const getAppName = (status: AppStatus) => status.name ?? manifest.name;
+const getAppName = (settings: AppSettings) => settings.name ?? manifest.name;
 
-const PublicLayout = ({ status }: { status: AppStatus }) => {
+const PublicLayout = ({ status, settings }: { status: AppStatus; settings: AppSettings }) => {
   const access = useAccess(status);
   return (
     <Layout
       groupWebId={status.storageWebId}
-      appName={getAppName(status)}
-      appIcon={status.thumbnail}
+      appName={getAppName(settings)}
+      appIcon={settings.thumbnail}
       restricted={access !== 'granted'}
     >
       {access === 'granted' ? (
         <Outlet />
       ) : (
-        <AccessScreen access={access} status={{ ...status, name: getAppName(status) }} />
+        <AccessScreen access={access} status={status} settings={{ ...settings, name: getAppName(settings) }} />
       )}
     </Layout>
   );
@@ -91,13 +92,13 @@ const resourceRoutes = (
   </Route>
 );
 
-const AppRoutes = ({ status }: { status: AppStatus }) => (
+const AppRoutes = ({ status, settings }: { status: AppStatus; settings: AppSettings }) => (
   <Routes>
     <Route path="/configure" element={status.configured ? <Navigate to="/" replace /> : <ConfigurePage />} />
     {status.configured ? (
       <>
         {/* The public data can be seen without being logged in */}
-        <Route element={<PublicLayout status={status} />}>
+        <Route element={<PublicLayout status={status} settings={settings} />}>
           <Route index element={<NavigateToResource resource="circles" />} />
           {resourceRoutes('circles', {
             list: <CircleList />,
@@ -155,7 +156,9 @@ const crudRoutes = (name: string) => ({
 });
 
 const App = () => {
-  const { status, setStatus, error } = useAppStatus();
+  const { status, setStatus, error: statusError } = useAppStatus();
+  const { settings, setSettings, error: settingsError } = useAppSettings();
+  const error = statusError ?? settingsError;
   const loaded = !!status;
   // Not created again when the settings change
   const providers = useMemo(
@@ -165,15 +168,16 @@ const App = () => {
   );
 
   useEffect(() => {
-    if (!status?.thumbnail) return;
+    if (!settings?.thumbnail) return;
     const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]') ?? document.createElement('link');
     link.rel = 'icon';
-    link.href = status.thumbnail;
+    link.href = settings.thumbnail;
     document.head.appendChild(link);
-  }, [status?.thumbnail]);
+  }, [settings?.thumbnail]);
 
   return (
     <AppStatusContext.Provider value={{ status, setStatus }}>
+      <AppSettingsContext.Provider value={{ settings, setSettings }}>
       <BrowserRouter>
         <ConfigProvider
           theme={{ token: { colorPrimary: PRIMARY_COLOR, colorLink: PRIMARY_COLOR } }}
@@ -182,7 +186,7 @@ const App = () => {
           <AntdApp>
             {error ? (
               <Result status="error" title={error.message} />
-            ) : !status || !providers ? (
+            ) : !status || !settings || !providers ? (
               <Spin fullscreen />
             ) : (
               <Refine
@@ -223,13 +227,14 @@ const App = () => {
                   liveMode: 'auto'
                 }}
               >
-                <AppRoutes status={status} />
-                <DocumentTitleHandler handler={() => getAppName(status)} />
+                <AppRoutes status={status} settings={settings} />
+                <DocumentTitleHandler handler={() => getAppName(settings)} />
               </Refine>
             )}
           </AntdApp>
         </ConfigProvider>
       </BrowserRouter>
+      </AppSettingsContext.Provider>
     </AppStatusContext.Provider>
   );
 };

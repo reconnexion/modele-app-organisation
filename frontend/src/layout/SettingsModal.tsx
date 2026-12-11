@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslate } from '@refinedev/core';
 import { App, Form, Input, Modal } from 'antd';
 import { authProvider } from '../providers';
-import { useAppStatusContext } from '../useAppStatus';
+import { useAppSettingsContext } from '../useAppSettings';
 import { locale } from '../i18n';
 import manifest from '../../app-manifest.json';
 
@@ -13,7 +13,7 @@ type Settings = { name: string; description?: string };
 // Settings of the app, kept by its backend, which checks that the user is an admin of the group
 const SettingsModal = ({ open, onClose }: { open: boolean; onClose: () => void }) => {
   const translate = useTranslate();
-  const { status, setStatus } = useAppStatusContext();
+  const { settings, setSettings } = useAppSettingsContext();
   const { message } = App.useApp();
   const [form] = Form.useForm<Settings>();
   const [saving, setSaving] = useState(false);
@@ -21,11 +21,11 @@ const SettingsModal = ({ open, onClose }: { open: boolean; onClose: () => void }
   useEffect(() => {
     if (open) {
       form.setFieldsValue({
-        name: status?.name ?? manifest.name,
-        description: status?.description ?? DEFAULT_DESCRIPTION
+        name: settings?.name ?? manifest.name,
+        description: settings?.description ?? DEFAULT_DESCRIPTION
       });
     }
-  }, [open, status, form]);
+  }, [open, settings, form]);
 
   const save = async (values: Settings) => {
     setSaving(true);
@@ -45,7 +45,7 @@ const SettingsModal = ({ open, onClose }: { open: boolean; onClose: () => void }
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.message);
-      setStatus(json);
+      setSettings(json);
       onClose();
     } catch (e) {
       message.error((e as Error).message);

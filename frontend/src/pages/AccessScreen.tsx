@@ -6,6 +6,7 @@ import { JoinGroupButton } from '@activitypods/refine-antd';
 import { Avatar, Button, Card, Space, Spin, Typography } from 'antd';
 import { useNavigate } from 'react-router';
 import type { AppStatus } from '../useAppStatus';
+import type { AppSettings } from '../useAppSettings';
 
 export type Access = 'loading' | 'granted' | 'login' | 'membership';
 
@@ -29,22 +30,22 @@ const MEMBERSHIP_MESSAGES: Record<Exclude<GroupMembershipStatus, 'member'>, stri
   closed: 'app.access.closed'
 };
 
-const AccessCard = ({ status, children }: { status: AppStatus; children: ReactNode }) => (
+const AccessCard = ({ settings, children }: { settings: AppSettings; children: ReactNode }) => (
   <div style={{ maxWidth: 520, margin: '64px auto', padding: '0 16px' }}>
     <Card>
       <Space direction="vertical" size="middle" style={{ width: '100%', textAlign: 'center' }}>
-        {status.thumbnail && <Avatar shape="square" size={72} src={status.thumbnail} />}
+        {settings.thumbnail && <Avatar shape="square" size={72} src={settings.thumbnail} />}
         <Typography.Title level={3} style={{ margin: 0 }}>
-          {status.name}
+          {settings.name}
         </Typography.Title>
-        {status.description && <Typography.Paragraph type="secondary">{status.description}</Typography.Paragraph>}
+        {settings.description && <Typography.Paragraph type="secondary">{settings.description}</Typography.Paragraph>}
         {children}
       </Space>
     </Card>
   </div>
 );
 
-const AccessScreen = ({ access, status }: { access: Access; status: AppStatus }) => {
+const AccessScreen = ({ access, status, settings }: { access: Access; status: AppStatus; settings: AppSettings }) => {
   const translate = useTranslate();
   const navigate = useNavigate();
   const { mutate: logout } = useLogout();
@@ -54,7 +55,7 @@ const AccessScreen = ({ access, status }: { access: Access; status: AppStatus })
 
   if (access === 'login') {
     return (
-      <AccessCard status={status}>
+      <AccessCard settings={settings}>
         <Typography.Paragraph>{translate('app.access.login')}</Typography.Paragraph>
         <Button type="primary" size="large" onClick={() => navigate('/login')}>
           {translate('app.common.login')}
@@ -64,7 +65,7 @@ const AccessScreen = ({ access, status }: { access: Access; status: AppStatus })
   }
 
   return (
-    <AccessCard status={status}>
+    <AccessCard settings={settings}>
       <Typography.Paragraph>
         {translate(MEMBERSHIP_MESSAGES[membership && membership !== 'member' ? membership : 'closed'])}
       </Typography.Paragraph>
