@@ -182,6 +182,8 @@ const en: typeof fr = {
         'You are not in the list of members (visible by everyone) yet. Choose a profile to appear in it',
       suggestionHelp: 'Choose the profile to share, or create one for this organization.',
       chooseProfile: 'Choose a profile',
+      modalTitle: 'Welcome to the organization!',
+      ignore: 'Ignore',
       later: 'Later',
       sharedProfile: 'You appear with the profile "{{label}}"',
       changeProfile: 'Change',

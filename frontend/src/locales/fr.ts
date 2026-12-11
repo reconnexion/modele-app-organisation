@@ -182,6 +182,8 @@ const fr = {
         'Vous ne figurez pas encore dans la liste des membres (visible par tous). Choisissez un profil pour y apparaître',
       suggestionHelp: 'Choisissez le profil à partager, ou créez-en un pour cette organisation.',
       chooseProfile: 'Choisir un profil',
+      modalTitle: "Bienvenue dans l'organisation !",
+      ignore: 'Ignorer',
       later: 'Plus tard',
       sharedProfile: 'Vous apparaissez avec le profil « {{label}} »',
       changeProfile: 'Changer',

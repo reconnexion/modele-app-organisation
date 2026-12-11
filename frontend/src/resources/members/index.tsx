@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useCan, useList, useNavigation, useOne, useResourceParams, useShow, useTranslate } from '@refinedev/core';
 import { arrayOf } from '@activitypods/refine-providers';
 import { useAccessNeed, useGroupMembership } from '@activitypods/refine-hooks';
-import { Alert, Button, Empty, List, Space, Table, Typography } from 'antd';
+import { Alert, Button, Empty, List, Modal, Space, Table, Typography } from 'antd';
 import { Link } from 'react-router';
 import Sections from '../../common/Sections';
 import { CompactItem } from '../circles/CircleItems';
@@ -50,8 +50,12 @@ export const ProfileSuggestion = ({ inList }: { inList?: boolean }) => {
   const mustBecomePublic = isGranted && isPublic && profileIsPublic === false;
   const suffix = mustBecomePublic ? '-public' : '';
   const [dismissed, setDismissed] = useState<string[]>(() =>
-    ['', '-public'].filter(s => localStorage.getItem(dismissedKey(groupWebId, s)))
+    ['', '-public', '-modal'].filter(s => localStorage.getItem(dismissedKey(groupWebId, s)))
   );
+  const dismiss = (suffix: string) => {
+    localStorage.setItem(dismissedKey(groupWebId, suffix), '1');
+    setDismissed(current => [...current, suffix]);
+  };
 
   if (membership !== 'member' || isLoading || !accessNeed) return null;
 
@@ -73,6 +77,25 @@ export const ProfileSuggestion = ({ inList }: { inList?: boolean }) => {
           {translate('app.members.changeProfile')}
         </Button>
       </Space>
+    );
+  }
+
+  // Once, after joining the organization
+  if (!isGranted && !inList && !dismissed.includes('-modal')) {
+    return (
+      <Modal
+        open
+        title={translate('app.members.modalTitle')}
+        okText={translate('app.members.chooseProfile')}
+        cancelText={translate('app.members.ignore')}
+        onOk={requestAccess}
+        onCancel={() => dismiss('-modal')}
+      >
+        <Typography.Paragraph>
+          {translate(isPublic ? 'app.members.suggestionPublic' : 'app.members.suggestion')}.
+        </Typography.Paragraph>
+        <Typography.Paragraph type="secondary">{translate('app.members.suggestionHelp')}</Typography.Paragraph>
+      </Modal>
     );
   }
 
@@ -100,13 +123,7 @@ export const ProfileSuggestion = ({ inList }: { inList?: boolean }) => {
             {translate(mustBecomePublic ? 'app.members.makePublic' : 'app.members.chooseProfile')}
           </Button>
           {!inList && (
-            <Button
-              size="small"
-              onClick={() => {
-                localStorage.setItem(dismissedKey(groupWebId, suffix), '1');
-                setDismissed(current => [...current, suffix]);
-              }}
-            >
+            <Button size="small" onClick={() => dismiss(suffix)}>
               {translate('app.members.later')}
             </Button>
           )}
@@ -149,8 +166,7 @@ export const MemberList = () => {
           {
             title: translate('app.members.note'),
             dataIndex: 'vcard:note',
-            ellipsis: true,
-            render: note => <Typography.Text type="secondary">{note}</Typography.Text>
+            ellipsis: true
           }
         ]}
       />
