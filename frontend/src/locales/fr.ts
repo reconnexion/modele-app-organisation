@@ -82,9 +82,6 @@ const fr = {
     layout: {
       settings: 'Paramètres',
       leaveGroup: 'Quitter le groupe',
-      leaveGroupConfirm: 'Quitter le groupe ?',
-      leaveGroupContent: "Vous n'aurez plus accès aux données réservées à ses membres.",
-      leave: 'Quitter',
       permissions: 'Permissions',
       noAccessibleData:
         "Aucune donnée ne vous est encore accessible. Demandez à un admin de l'organisation de vous en donner l'accès."

@@ -8,9 +8,7 @@
   "supportedLocales": ["en", "fr"],
   "accessNeeds": {
     "@user": {
-      "required": [
-        "apods:PostOutbox"
-      ],
+      "required": [],
       "optional": [
         {
           "shapeTreeUri": "https://shapes.activitypods.org/shapetrees/as/Profile",

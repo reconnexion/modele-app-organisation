@@ -84,9 +84,6 @@ const en: typeof fr = {
     layout: {
       settings: 'Settings',
       leaveGroup: 'Leave the group',
-      leaveGroupConfirm: 'Leave the group?',
-      leaveGroupContent: 'You will no longer have access to the data reserved for its members.',
-      leave: 'Leave',
       permissions: 'Permissions',
       noAccessibleData: 'You cannot access any data yet. Ask an admin of the organization to give you access.'
     },

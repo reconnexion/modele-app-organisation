@@ -4,7 +4,7 @@ import { CreateButton } from '@refinedev/antd';
 import type { Identity } from '@activitypods/refine-providers';
 import { useAccessControlRefresh, useGroupMembership } from '@activitypods/refine-hooks';
 import { AppSettingsModal, JoinGroupButton, ShareButton } from '@activitypods/refine-antd';
-import { App, Avatar, Button, Dropdown, Empty, Grid, Layout as AntdLayout, Space, Tabs, Typography } from 'antd';
+import { Avatar, Button, Dropdown, Empty, Grid, Layout as AntdLayout, Space, Tabs, Typography } from 'antd';
 import { LogoutOutlined, SettingOutlined, UserDeleteOutlined, UserOutlined } from '@ant-design/icons';
 import { Navigate, useNavigate } from 'react-router';
 import { clientId } from 'virtual:app-manifest';
@@ -22,7 +22,6 @@ const ADMIN_RIGHTS = ['interop:ManageRoles', 'http://www.w3.org/ns/solid/interop
 const UserMenu = ({ identity, groupWebId }: { identity?: Identity; groupWebId?: string }) => {
   const translate = useTranslate();
   const { mutate: logout } = useLogout();
-  const { modal } = App.useApp();
   const { status, leave, membership } = useGroupMembership(groupWebId);
   const isAdmin = membership?.specialRights.some(right => ADMIN_RIGHTS.includes(right));
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -31,16 +30,6 @@ const UserMenu = ({ identity, groupWebId }: { identity?: Identity; groupWebId?: 
   const profile = identity && byWebId.get(identity.id);
   const name = getProfileName(profile) ?? identity?.name;
   const avatar = getPhoto(profile) ?? identity?.avatar;
-
-  const confirmLeave = () =>
-    modal.confirm({
-      title: translate('app.layout.leaveGroupConfirm'),
-      content: translate('app.layout.leaveGroupContent'),
-      okText: translate('app.layout.leave'),
-      okButtonProps: { danger: true },
-      cancelText: translate('buttons.cancel'),
-      onOk: () => leave()
-    });
 
   return (
     <>
@@ -72,7 +61,7 @@ const UserMenu = ({ identity, groupWebId }: { identity?: Identity; groupWebId?: 
                     key: 'leave',
                     label: translate('app.layout.leaveGroup'),
                     icon: <UserDeleteOutlined />,
-                    onClick: confirmLeave
+                    onClick: () => leave()
                   }
                 ]
               : []),

@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react';
-import { useCan, useList, useNavigation, useOne, useResourceParams, useShow, useTranslate } from '@refinedev/core';
-import { arrayOf } from '@activitypods/refine-providers';
+import {
+  useCan,
+  useGetIdentity,
+  useList,
+  useNavigation,
+  useOne,
+  useResourceParams,
+  useShow,
+  useTranslate
+} from '@refinedev/core';
+import { arrayOf, type Identity } from '@activitypods/refine-providers';
 import { useAccessNeed, useAppStorageStatusContext, useGroupMembership } from '@activitypods/refine-hooks';
 import { Alert, Button, Empty, List, Modal, Space, Table, Typography } from 'antd';
 import { Link } from 'react-router';
@@ -36,12 +45,17 @@ export const ProfileSuggestion = ({ inList }: { inList?: boolean }) => {
   const { status } = useAppStorageStatusContext();
   const groupWebId = status?.storageWebId;
   const { status: membership } = useGroupMembership(groupWebId);
-  const { accessNeed, isGranted, isLoading, requestAccess } = useAccessNeed('profiles');
-  const { result: profile } = useOne({
+  const { accessNeed, isGranted: isNeedGranted, isLoading, requestAccess } = useAccessNeed('profiles');
+  const { result: grantedProfile } = useOne({
     resource: 'profiles',
     liveMode: 'off',
-    queryOptions: { enabled: isGranted }
+    queryOptions: { enabled: isNeedGranted }
   });
+  // The profile may also have been shared on the join screen of the authorization agent
+  const { data: identity } = useGetIdentity<Identity>();
+  const { byWebId, isLoading: isLoadingMembers } = useMembers();
+  const profile = isNeedGranted ? grantedProfile : identity?.id ? byWebId.get(identity.id) : undefined;
+  const isGranted = isNeedGranted || !!profile;
   // The authorization agent makes the profile as public as the profiles of the organization
   const isPublic = !!status?.publicProfiles;
   const profileIsPublic = useIsPublic(isGranted && isPublic ? profile?.id?.toString() : undefined);
@@ -56,7 +70,7 @@ export const ProfileSuggestion = ({ inList }: { inList?: boolean }) => {
     setDismissed(current => [...current, suffix]);
   };
 
-  if (membership !== 'member' || isLoading || !accessNeed) return null;
+  if (membership !== 'member' || isLoading || isLoadingMembers || !accessNeed) return null;
 
   if (isGranted && !mustBecomePublic) {
     if (!inList) return null;
