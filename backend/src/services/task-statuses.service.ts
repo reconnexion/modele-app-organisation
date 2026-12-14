@@ -1,5 +1,5 @@
 import { Errors, type ServiceSchema } from 'moleculer';
-import { PodFetcherMixin, arrayOf } from '@activitypods/agent';
+import { arrayOf } from '@activitypods/agent';
 
 const TASK_STATUS_SHAPE_TREE = 'https://shapes.activitypods.org/shapetrees/pair/TaskStatus';
 
@@ -13,24 +13,25 @@ const DEFAULT_TASK_STATUSES = [
 
 const TaskStatusesService: ServiceSchema = {
   name: 'task-statuses',
-  mixins: [PodFetcherMixin],
+  dependencies: ['pod-resources', 'pod-containers'],
   actions: {
     // Statuses already there (e.g. an existing data space) are kept
     async createDefaults(ctx) {
       const { storageWebId } = ctx.params;
-      const containerUri = await this.getContainerUri(ctx, storageWebId, TASK_STATUS_SHAPE_TREE);
+      const containerUri: string | null = await ctx.call('pod-containers.getByShapeTree', {
+        podWebId: storageWebId,
+        shapeTreeUri: TASK_STATUS_SHAPE_TREE
+      });
       if (!containerUri)
         throw new Errors.MoleculerServerError('No container for the task statuses', 500, 'NO_CONTAINER');
 
-      const container = await this.getJson(ctx, containerUri);
+      const container: any = await ctx.call('pod-resources.list', { containerUri });
       if (arrayOf(container['ldp:contains']).length > 0) return;
 
       for (const labels of DEFAULT_TASK_STATUSES) {
-        const { ok, status }: any = await ctx.call('agent.fetch', {
-          url: containerUri,
-          method: 'POST',
-          headers: { 'Content-Type': 'application/ld+json' },
-          body: {
+        await ctx.call('pod-resources.post', {
+          containerUri,
+          resource: {
             '@context': { pair: 'http://virtual-assembly.org/ontologies/pair#' },
             '@type': 'pair:TaskStatus',
             'pair:label': Object.entries(labels).map(([language, value]) => ({
@@ -39,8 +40,6 @@ const TaskStatusesService: ServiceSchema = {
             }))
           }
         });
-        if (!ok)
-          throw new Errors.MoleculerServerError(`Could not create a task status (${status})`, 500, 'CREATE_FAILED');
       }
       this.logger.info(`Default task statuses created in ${containerUri}`);
     }

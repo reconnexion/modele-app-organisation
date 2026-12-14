@@ -105,6 +105,8 @@ yarn run dev
 
 The default configuration (see `.env.example`) works with the local Pod provider. If needed, copy it to `.env`.
 
+The backend needs Redis (`REDIS_URL`). If you use https://mypod.store, start the Redis server of the `docker-compose.yml` file alone: `docker compose up -d redis`.
+
 The app is available on http://localhost:4000. Always use this URL, not the Vite port: the backend serves the client ID (`/app.json`) and the API.
 
 ## Deploy with Docker
@@ -115,10 +117,13 @@ docker build -t template-organization \
   --build-arg VITE_POD_PROVIDER_URL=https://mypod.store \
   --build-arg VITE_LOCALE=fr \
   .
-docker run -d -p 4000:4000 -v ./data:/data -e PUBLIC_URL=https://app.example.org template-organization
+docker run -d -p 4000:4000 -v ./data:/data \
+  -e PUBLIC_URL=https://app.example.org \
+  -e REDIS_URL=redis://redis.example.org:6379 \
+  template-organization
 ```
 
-`PUBLIC_URL` is needed at build time (the client ID is generated with it) and at runtime. `VITE_POD_PROVIDER_URL` and `VITE_LOCALE` are only read at build time. The `/data` volume keeps the agent key and the configuration of the app.
+`PUBLIC_URL` is needed at build time (the client ID is generated with it) and at runtime. `VITE_POD_PROVIDER_URL` and `VITE_LOCALE` are only read at build time. The `/data` volume keeps the agent key and the configuration of the app. Redis keeps the users who registered the app, the webhooks and the job queues: use a persistent Redis server (`--appendonly yes`).
 
 ## Configure the app
 
